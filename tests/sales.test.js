@@ -11,9 +11,11 @@ test('Phnom Penh daily sequence and payment date, week, month and staff boundari
  await db.exec("INSERT INTO staff(shop_id,username,password_hash,role) VALUES(1,'a','test','cashier'),(1,'b','test','cashier')")
  const lines=[{id:3,category_id:2,qty:2,unit:8000,name:'Latte',kh:'ឡាតេ'}]
  async function add(created,paid=created,user=1){
-  const result=await db.query(`INSERT INTO orders(token,cashier,kind,label,lines,total,rate,stage,method,paid_by,created_at,paid_at)
-    VALUES(gen_random_uuid(),1,'away','',$1,16000,4000,'sent',$2,$3,$4,$5) RETURNING daily_no`,
-    [JSON.stringify(lines),paid?'cash':null,user,created,paid])
+  await db.query('UPDATE shifts SET closed_at=now() WHERE closed_at IS NULL')
+  const {rows:[shift]}=await db.query('INSERT INTO shifts(opened_by,opening_khr,opening_cents) VALUES($1,0,0) RETURNING id',[user])
+  const result=await db.query(`INSERT INTO orders(token,cashier,kind,label,lines,total,rate,stage,method,paid_by,created_at,paid_at,shift_id)
+    VALUES(gen_random_uuid(),1,'away','',$1,16000,4000,'sent',$2,$3,$4,$5,$6) RETURNING daily_no`,
+    [JSON.stringify(lines),paid?'cash':null,user,created,paid,shift.id])
   return result.rows[0].daily_no
  }
  await add('2026-11-30T16:00Z')

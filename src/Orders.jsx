@@ -11,7 +11,7 @@ export function Details({i,t}){
  return <small className="block text-emerald-800 break-words">{[i.size,i.size&&t('Sugar ','ស្ករ ')+i.sugar+'%',iceNames(t)[i.ice],
  shotCount(i)>0&&t('Extra shots × ','ស្ហតបន្ថែម × ')+shotCount(i),i.note].filter(Boolean).join(' · ')}</small>
 }
-export function useOrders(api,t,receipt){
+export function useOrders(api,t,receipt,drawer){
  const {success,error:say}=useFeedback()
  const [rows,list]=useState([]),[busy,wait]=useState(false),[state,mark]=useState('loading')
  useEffect(()=>{
@@ -26,25 +26,26 @@ export function useOrders(api,t,receipt){
   wait(action)
   say(null)
   try{
-   const {id,daily_no,cash_details}=await api('orders',{...order,action,method,cash})
+   const {id,daily_no,cash_details}=await api('orders',{...order,action,method,cash,shiftId:drawer?.data?.payId})
    done?.()
-   if(action==='pay')receipt?.(id)
+   if(action==='pay'){drawer.refresh();receipt?.(id)}
    success('#'+daily_no+' · '+({pay:t('Payment recorded','បានបង់ប្រាក់'),send:t('Sent to barista','បានផ្ញើទៅអ្នកឆុងកាហ្វេ'),hold:t('Order held','បានរក្សាទុក'),ready:t('Ready for pickup','រួចរាល់'),cancel:t('Order cancelled','បានបោះបង់'),served:t('Served','បានប្រគល់'),preparing:t('Preparing','កំពុងរៀបចំ')}[action]||t('Updated','បានកែប្រែ'))+(action==='pay'&&cash_details?' · '+t('Change','ប្រាក់អាប់')+' '+changeLabel(cash_details):''))
    api('orders').then(data=>{list(data);mark('ready')}).catch(()=>mark('offline'))
   }catch(code){
-   say(code===409?t('Order changed. Check open orders before retrying.','សូមពិនិត្យការបញ្ជាទិញឡើងវិញ។'):code===422?
+   if(code===428)drawer?.refresh()
+   say(code===428?t('Open your shift before taking payment.','សូមបើកវេនដើម្បីទទួលប្រាក់។'):code===409?t('Order changed. Check open orders before retrying.','សូមពិនិត្យការបញ្ជាទិញឡើងវិញ។'):code===422?
     t('Check availability and prices. Remove and re-add changed items.','សូមពិនិត្យតម្លៃ និងបន្ថែមមុខទំនិញម្ដងទៀត។'):
     t('Could not confirm. Check open orders and connection.','សូមពិនិត្យការបញ្ជាទិញ និងការតភ្ជាប់។'))
   }finally{wait(false)}
  }
- return {rows,busy:!!busy,action:busy,state,run,say}
+ return {rows,shiftId:drawer?.data?.payId,busy:!!busy,action:busy,state,run,say}
 }
 export function OrderStatus({orders,t}){
  if(orders.state==='offline')return <p role="alert">{t('Connection lost. Order list may be outdated. Retrying…','ដាច់ការតភ្ជាប់។ កំពុងភ្ជាប់ឡើងវិញ…')}</p>
  if(orders.busy||orders.state==='loading')return <div className="order-progress"><Loading>{orders.action==='pay'?t('Recording payment…','កំពុងកត់ត្រាការទូទាត់…'):orders.busy?t('Updating order…','កំពុងកែប្រែ…'):t('Loading orders…','កំពុងទាញការបញ្ជាទិញ…')}</Loading></div>
  return null
 }
-export function Payment({t,total,rate,confirm,busy,number}){
+export function Payment({t,total,rate,confirm,busy,number,shiftId,toDrawer}){
  const {ask}=useFeedback()
  const [input,set]=useState({riel:'',usd:'',mode:'riel',dollars:''})
  const cash={rate,riel:amount(input.riel),cents:amount(input.usd,true),mode:input.mode,dollars:amount(input.dollars)}
@@ -63,6 +64,7 @@ export function Payment({t,total,rate,confirm,busy,number}){
   if(await ask({title:t('Confirm payment','បញ្ជាក់ការទូទាត់')+(number?' #'+number:'')+'?',body,
    cancel:t('Go back','ត្រឡប់'),accept:t('Confirm payment','បញ្ជាក់ការទូទាត់')}))confirm(method,isCash?cash:undefined)
  }
+ if(!shiftId)return <button className="primary" onClick={toDrawer}>{t('Check shift to pay','ពិនិត្យវេនដើម្បីទូទាត់')}</button>
  if(!method)return <button disabled={busy} className="primary" onClick={()=>pick('choose')}>{t('Payment','ទូទាត់')} · {money(total)}</button>
  return <div className="rounded-xl bg-emerald-50 p-3 grid gap-2">
  <select className="p-3 rounded-lg bg-white" aria-label={t('Method','វិធីទូទាត់')} value={method} onChange={e=>pick(e.target.value)}>
@@ -72,7 +74,7 @@ export function Payment({t,total,rate,confirm,busy,number}){
  <button disabled={busy||method==='choose'||(method==='cash'&&!valid)} className="primary" onClick={review}>{t('Review payment','ពិនិត្យការទូទាត់')} · {money(total)}</button>
  <button onClick={()=>pick('')}>{t('Back','ត្រឡប់')}</button></div>
 }
-export function Tickets({orders,t,bar=false,resume}){
+export function Tickets({orders,t,bar=false,resume,toDrawer}){
  const {ask}=useFeedback()
  const stages={held:t('Held','ទុកសិន'),waiting:t('Awaiting send','រង់ចាំផ្ញើ'),sent:t('New','ថ្មី'),preparing:t('Preparing','កំពុងរៀបចំ'),ready:t('Ready','រួចរាល់'),served:t('Served','បានប្រគល់')}
  return <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-start">
@@ -91,7 +93,7 @@ export function Tickets({orders,t,bar=false,resume}){
  cancel:t('Keep order','រក្សាទុក'),accept:t('Cancel order','បោះបង់ការបញ្ជាទិញ'),danger:true}))act('cancel')}}>{t('Cancel order','បោះបង់')}</button></>:
  <>{r.stage==='waiting'?<button className="primary" disabled={orders.busy} onClick={()=>act('send')}>{t('Send to barista','ផ្ញើទៅអ្នកឆុងកាហ្វេ')}</button>:
  r.stage!=='served'&&<button disabled={orders.busy} className="option" onClick={()=>act('served')}>{t('Mark served','បានប្រគល់')}</button>}
- {!r.method&&<Payment number={r.daily_no} busy={orders.busy} t={t} total={Number(r.total)} rate={r.rate} confirm={(m,cash)=>orders.run({id:r.id,version:r.version},'pay',null,m,cash)}/>}</>}
+ {!r.method&&<Payment key={orders.shiftId} shiftId={orders.shiftId} toDrawer={toDrawer} number={r.daily_no} busy={orders.busy} t={t} total={Number(r.total)} rate={r.rate} confirm={(m,cash)=>orders.run({id:r.id,version:r.version},'pay',null,m,cash)}/>}</>}
  </>}
  </article>})}</section>
 }

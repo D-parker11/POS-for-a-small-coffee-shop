@@ -68,10 +68,17 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await post({...first,version:3,action:'ready'},200,b.cookie)
  await post({...first,version:4,action:'served'})
  assert.equal((await open())[0].method,null)
- await post({...first,version:5,action:'pay',method:'qr'})
+ const qr={...first,version:5,action:'pay',method:'qr'}
+ await post(qr,428)
+ const start={riel:100000,cents:5000}
+ await request('shifts/open',start,b.cookie,403)
+ const shiftId=(await request('shifts/open',start,cashier.cookie)).data.id
+ await request('shifts/open',start,admin,409)
+ await post({...qr,shiftId},428,admin)
+ await post({...qr,shiftId})
  assert.equal((await open()).length,0)
  const tender={rate:4000,riel:10000,cents:500,mode:'riel',dollars:0}
- const sale={...draft,kind:'away',token:crypto.randomUUID(),action:'pay',method:'cash'}
+ const sale={...draft,shiftId,kind:'away',token:crypto.randomUUID(),action:'pay',method:'cash'}
  await post(sale,400)
  await post({...sale,cash:{...tender,riel:5000}},400)
  const second=(await post({...sale,cash:{...tender,changeRiel:1}})).data
@@ -128,6 +135,25 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await request('staff',{...cash,username:'other'},admin)
  const peer=await request('login',{...cash,username:'other'})
  await request(receiptPath,undefined,peer.cookie,404)
+ const current=(await request('shifts',undefined,admin)).data.active
+ assert.equal(Number(current.expected_khr),106000)
+ assert.equal(Number(current.expected_cents),5500)
+ assert.equal(current.paid_count,2)
+ assert.equal(Number(current.sales_khr),52000)
+ const close={id:shiftId,riel:105000,cents:5500,count:2,note:'Test count'}
+ await request('shifts/close',close,peer.cookie,409)
+ await request('shifts/close',{...close,count:1},admin,409)
+ await request('shifts/close',close,cashier.cookie)
+ await request('shifts/close',close,cashier.cookie,409)
+ const closed=(await request('shifts',undefined,admin)).data.history[0]
+ assert.equal(closed.counted_khr-closed.expected_khr,-1000)
+ assert.equal((await request('shifts',undefined,peer.cookie)).data.history.length,0)
+ const reopen=(await request('shifts/open',{riel:0,cents:0},peer.cookie)).data.id
+ await post({...sale,lines:[{...line,unit:104000}],token:crypto.randomUUID(),method:'qr'},428)
+ assert.equal((await request('shifts',undefined,peer.cookie)).data.active.paid_count,0)
+ assert.equal((await request('shifts',undefined,cashier.cookie)).data.active.locked,true)
+ await request('shifts/close',{id:reopen,count:0,riel:0,cents:0},admin)
+ assert.equal((await request('shifts',undefined,admin)).data.history[0].closer,owner.username)
  await request('logout',{},b.cookie)
  assert.equal((await request('session',undefined,b.cookie)).data.user,null)
  const path='staff/'+cashier.data.user.id

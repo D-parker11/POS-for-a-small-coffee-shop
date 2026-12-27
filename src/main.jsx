@@ -1,3 +1,4 @@
+import {Shifts,useDrawer} from './Shifts.jsx'
 import {useFeedback,Feedback} from './Feedback.jsx'
 import Receipt from './Receipt.jsx'
 import Sales from './Sales.jsx'
@@ -32,7 +33,9 @@ function App({user,kh,api}){
  const t=(en,km)=>kh?km:en
  useEffect(()=>{fetch('/api/menu').then(r=>{if(!r.ok)throw Error();return r.json()}).then(set).catch(()=>fail(true))},[])
  const [receipt,preview]=useState(null)
- const orders=useOrders(api,t,preview)
+ const drawer=useDrawer(api)
+ const orders=useOrders(api,t,preview,drawer)
+ const toDrawer=()=>{drawer.refresh();view('shifts');window.scrollTo(0,0)}
  const categories=[...new Map(items.map(i=>[i.category_id,t(i.category,i.category_kh)]))]
  const [drink,select]=useState(null)
  const lines=Object.values(cart)
@@ -74,9 +77,11 @@ function App({user,kh,api}){
  <button className={open?'option':'primary flex-1'} onClick={()=>view(false)}>{t('Order','បញ្ជាទិញ')} · {money(total)}</button>
  <button className={open===true?'primary flex-1':'option'} onClick={()=>view(true)}>{t('Open orders','ការបញ្ជាទិញ')} ({orders.rows.length})</button>
  <button className={open==='sales'?'primary flex-1':'option'} onClick={()=>view('sales')}>{t('Sales','ការលក់')}</button>
+ <button className={open==='shifts'?'primary flex-1':'option'} onClick={toDrawer}>{t('Shift','វេន')} {drawer.data?.active?.id?'#'+drawer.data.active.id:''}</button>
  </nav>
  <OrderStatus orders={orders} t={t}/>
- {open==='sales'?<Sales preview={preview} api={api} user={user} t={t}/>:open?<Tickets orders={orders} t={t} resume={resume}/>:<>
+ {!open&&drawer.data&&!drawer.data.payId&&<button onClick={toDrawer} className="bg-amber-100 rounded-xl p-3 mb-3 w-full">{drawer.data.active?t('Drawer in use by','ថតប្រាក់កំពុងប្រើដោយ')+' '+drawer.data.active.opener:t('Open a shift to take payments','បើកវេនដើម្បីទទួលប្រាក់')}</button>}
+ {open==='shifts'?<Shifts api={api} drawer={drawer} t={t}/>:open==='sales'?<Sales preview={preview} api={api} user={user} t={t}/>:open?<Tickets toDrawer={toDrawer} orders={orders} t={t} resume={resume}/>:<>
  {drink&&<Drink item={{...drink,rate:rate??drink.rate}} t={t} close={()=>select(null)} add={add}/>}
  <div className="grid md:grid-cols-[1fr_350px] gap-6"><section>
  <h1 className="text-3xl font-bold mb-5">{t('Menu','ម៉ឺនុយ')}</h1>
@@ -103,7 +108,7 @@ function App({user,kh,api}){
  <p>${(total/rate).toFixed(2)} · $1 = {money(rate)}</p>
  <div className="flex gap-2"><button className="option" onClick={()=>submit('hold')}>{t('Hold','ទុកសិន')}</button>
  <button className="option" onClick={()=>submit('send')}>{t('Send to barista','ផ្ញើទៅអ្នកឆុងកាហ្វេ')}</button></div>
- <Payment number={meta.daily_no} key={meta.token+':'+total+':'+rate} t={t} rate={rate} total={total} busy={orders.busy} confirm={(m,cash)=>submit('pay',m,cash)}/>
+ <Payment shiftId={drawer.data?.payId} toDrawer={toDrawer} number={meta.daily_no} key={[meta.token,total,rate,drawer.data?.payId].join(':')} t={t} rate={rate} total={total} busy={orders.busy} confirm={(m,cash)=>submit('pay',m,cash)}/>
  </div>}
  {(lines.length>0||meta.id)&&<button className="w-full text-stone-600" onClick={async()=>{if(await ask({
  title:meta.id?t('Discard changes?','បោះបង់ការកែប្រែ?'):t('Clear this order?','លុបការបញ្ជាទិញនេះ?'),

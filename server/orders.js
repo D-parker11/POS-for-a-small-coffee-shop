@@ -92,15 +92,23 @@ export function orders(app,db){
    cash=settle(Number(data.total),data.rate,req.body.cash)
    if(!cash||cash.short||cash.excess)return bad(400)
   }
+  const shift=action==='pay'?req.body.shiftId:old?.shift_id??null
+  if(action==='pay'&&!Number.isInteger(shift))return bad(428)
   const args=[target,action==='pay'?method:old?.method??null,action==='pay'?req.user.id:old?.paid_by??null,
-   data.kind,data.label,JSON.stringify(data.lines),data.total,data.rate,cash?JSON.stringify(cash):null]
-  const result=old?await db.query(`UPDATE orders SET stage=$1,method=$2,paid_by=$3,
+   data.kind,data.label,JSON.stringify(data.lines),data.total,data.rate,cash?JSON.stringify(cash):null,shift]
+  let result
+  try{
+  result=old?await db.query(`UPDATE orders SET stage=$1,method=$2,paid_by=$3,
     paid_at=CASE WHEN method IS NULL AND $2::text IS NOT NULL THEN now() ELSE paid_at END,
-    kind=$4,label=$5,lines=$6,total=$7,rate=$8,cash_details=$9,version=version+1 WHERE id=$10 AND version=$11 RETURNING id,daily_no,cash_details`,[...args,id,version]):
+    kind=$4,label=$5,lines=$6,total=$7,rate=$8,cash_details=$9,shift_id=$10,version=version+1 WHERE id=$11 AND version=$12 RETURNING id,daily_no,cash_details`,[...args,id,version]):
    typeof token==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(token)?
-   await db.query(`INSERT INTO orders(stage,method,paid_by,kind,label,lines,total,rate,cash_details,token,cashier,paid_at)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,CASE WHEN $2::text IS NULL THEN NULL ELSE now() END)
+   await db.query(`INSERT INTO orders(stage,method,paid_by,kind,label,lines,total,rate,cash_details,shift_id,token,cashier,paid_at)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,CASE WHEN $2::text IS NULL THEN NULL ELSE now() END)
     RETURNING id,daily_no,cash_details`,[...args,token,req.user.id]).catch(err=>{if(err.code!=='23505')throw err}):null
+  }catch(err){
+   if(err.code==='P5001')return bad(428)
+   throw err
+  }
   if(!result?.rows.length)return bad(409)
   res.json(result.rows[0])
  })

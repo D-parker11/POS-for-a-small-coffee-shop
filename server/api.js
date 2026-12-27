@@ -1,3 +1,4 @@
+import {shifts} from './shifts.js'
 import {settings} from './settings.js'
 import {orders} from './orders.js'
 import {products} from './products.js'
@@ -76,6 +77,7 @@ export function api(db){
     const result=await db.query('SELECT name,logo FROM shops WHERE id=1')
     res.json(result.rows[0])
   })
+  shifts(app,db)
   orders(app,db)
   app.get('/menu',async(req,res)=>req.user.role==='barista'?reject(res):res.json(await menu(db)))
   app.use((req,res,next)=>req.user.role==='owner'?next():reject(res))
