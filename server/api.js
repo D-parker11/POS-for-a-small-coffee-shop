@@ -81,8 +81,15 @@ export function api(db){
     res.json({})
   })
   app.post('/staff/:id',async(req,res)=>{
-    if(!/^\d{1,15}$/.test(req.params.id)||typeof req.body?.active!=='boolean') return reject(res,400)
-    const result=await db.query("UPDATE staff SET active=$1 WHERE shop_id=1 AND id=$2 AND role<>'owner' RETURNING id",[req.body.active,req.params.id])
+    const {role,active}=req.body??{}
+    const changingRole=role!==undefined
+    if(!/^\d{1,15}$/.test(req.params.id) ||
+      (changingRole ? active!==undefined||!['cashier','barista'].includes(role) : typeof active!=='boolean'))
+      return reject(res,400)
+    const result=await db.query(changingRole
+      ? "UPDATE staff SET role=$1 WHERE shop_id=1 AND id=$2 AND role<>'owner' RETURNING id"
+      : "UPDATE staff SET active=$1 WHERE shop_id=1 AND id=$2 AND role<>'owner' RETURNING id",
+      [changingRole?role:active,req.params.id])
     if(!result.rows.length) return reject(res)
     for(const [token,session] of sessions) if(String(session.id)===req.params.id) sessions.delete(token)
     res.json({})

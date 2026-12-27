@@ -42,15 +42,48 @@ function Form({mode,t,done}){
 }
 function Staff({t}){
  const [rows,list]=useState([]),[error,fail]=useState(false)
+ const [edit,choose]=useState(null),[busy,wait]=useState(false),[saved,notice]=useState('')
+ const roles={
+  owner:[t('Owner','ម្ចាស់ហាង'),t('Use the POS, manage products and prices, manage employees and assign roles.','ប្រើ POS គ្រប់គ្រងផលិតផល តម្លៃ បុគ្គលិក និងតួនាទី។')],
+  cashier:[t('Cashier','អ្នកគិតលុយ'),t('View the menu, customize drinks and manage a practice cart. No staff or product settings.','មើលម៉ឺនុយ ជ្រើសរើសជម្រើសភេសជ្ជៈ និងគ្រប់គ្រងការបញ្ជាទិញសាកល្បង។')],
+  barista:[t('Barista','អ្នកឆុងកាហ្វេ'),t('Barista screen only. Tickets are coming later. No cashier or admin access.','ប្រើតែផ្ទាំងឆុងកាហ្វេ។ មុខងារបញ្ជាទិញនឹងមកដល់ឆាប់ៗនេះ។')]
+ }
  const load=()=>api('staff').then(list).catch(()=>fail(true))
  useEffect(()=>{load()},[])
- return <section className="grid md:grid-cols-2 gap-6">
+ async function update(row,patch){
+  wait(true);fail(false);notice('')
+  try{
+   await api('staff/'+row.id,patch)
+   choose(null)
+   await load()
+   notice(row.username+' · '+(patch.role?roles[patch.role][0]:patch.active?t('Enabled','បានបើក'):t('Disabled','បានបិទ')))
+  }catch{fail(true)}finally{wait(false)}
+ }
+ return <section className="grid md:grid-cols-2 gap-6 items-start">
+ <div className="grid gap-5">
  <div className="bg-white rounded-2xl p-6"><Form mode="staff" done={load} t={t}/></div>
+ <section className="rounded-2xl bg-emerald-50 p-5">
+ <h2 className="font-bold text-xl">{t('Role permissions','សិទ្ធិតាមតួនាទី')}</h2>
+ {Object.entries(roles).map(([key,[name,desc]])=><p key={key} className="mt-3 text-sm"><strong className="block">{name}</strong>{desc}</p>)}
+ </section></div>
  <div><h2 className="text-xl font-bold">{t('Staff accounts','គណនីបុគ្គលិក')}</h2>
  {error&&<p role="alert">{t('Refresh and sign in again.','សូមចូលម្តងទៀត។')}</p>}
- {rows.map(r=><div key={r.id} className="flex justify-between items-center border-b border-stone-300 py-3 gap-3">
- <div className="break-all"><strong>{r.username}</strong><br/>{r.role==='owner'?t('Owner','ម្ចាស់ហាង'):r.role==='cashier'?t('Cashier','អ្នកគិតលុយ'):t('Barista','អ្នកឆុងកាហ្វេ')}</div>
- {r.role!=='owner'&&<button className="rounded-xl px-4 bg-white" onClick={()=>api('staff/'+r.id,{active:!r.active}).then(load).catch(()=>fail(true))}>{r.active?t('Disable','បិទ'):t('Enable','បើក')}</button>}
+ <p role="status">{saved}</p>
+ {rows.map(r=><div key={r.id} className="border-b border-stone-300 py-3">
+ <div className="flex flex-wrap gap-3 items-center">
+ <div className="break-all mr-auto"><strong>{r.username}</strong><br/>{roles[r.role][0]} {!r.active&&t('· Disabled','· បានបិទ')}</div>
+ {r.role!=='owner'&&<>
+ <button disabled={busy} className="rounded-xl px-3 bg-white" onClick={()=>{notice('');choose(r)}}>{t('Change role','ប្តូរតួនាទី')}</button>
+ <button disabled={busy} className="px-2" onClick={()=>update(r,{active:!r.active})}>{r.active?t('Disable','បិទ'):t('Enable','បើក')}</button></>}
+ </div>
+ {edit?.id===r.id&&<div className="access mt-3 bg-white rounded-xl p-4">
+ <label>{t('Role','តួនាទី')}<select disabled={busy} value={edit.role} onChange={e=>choose({...edit,role:e.target.value})}>
+ {['cashier','barista'].map(role=><option key={role} value={role}>{roles[role][0]}</option>)}</select></label>
+ <p className="py-3">{roles[edit.role][1]}</p>
+ <small>{t('Saving signs this employee out on all devices.','បន្ទាប់ពីរក្សាទុក បុគ្គលិកនេះត្រូវចូលម្តងទៀត។')}</small>
+ <div className="flex gap-4 mt-3"><button disabled={busy} onClick={()=>choose(null)}>{t('Cancel','បោះបង់')}</button>
+ <button className="bg-emerald-900 text-white rounded-xl px-4 disabled:opacity-40" disabled={busy||edit.role===r.role} onClick={()=>update(r,{role:edit.role})}>{t('Save role','រក្សាទុកតួនាទី')}</button></div>
+ </div>}
  </div>)}</div></section>
 }
 export default function Access({Menu}){
