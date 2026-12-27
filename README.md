@@ -1,3 +1,5 @@
+# POS-for-a-small-coffee-shop
+
 # CoffeePOS • first practice screen
 
 Use Node 22.12+ or Node 24/26. From this folder run `npm ci`, then `npm run dev`. Open http://127.0.0.1:5173 on the same computer. Run `npm test` for database checks and `npm run build` for the frontend bundle.
