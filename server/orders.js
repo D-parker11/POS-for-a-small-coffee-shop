@@ -1,3 +1,4 @@
+import {sales} from './sales.js'
 import {menu} from './db.js'
 import {drinkPrice,isCoffee,sugarLevels,shotCount} from '../src/cart.js'
 
@@ -20,11 +21,16 @@ function snapshot(lines,items){
  return result
 }
 export function orders(app,db){
+ app.get('/sales/:period',async(req,res)=>{
+  if(req.user.role==='barista')return res.status(403).json({error:true})
+  if(!['day','week','month'].includes(req.params.period))return res.status(400).json({error:true})
+  res.json(await sales(db,req.user,req.params.period))
+ })
  app.get('/orders',async(req,res)=>{
   const bar=req.user.role==='barista'
   const {rows}=await db.query(bar?
-   "SELECT id,kind,label,stage,version,lines FROM orders WHERE stage IN ('sent','preparing','ready') ORDER BY id":
-   "SELECT * FROM orders WHERE stage<>'cancelled' AND (stage<>'served' OR method IS NULL) ORDER BY id DESC")
+   "SELECT id,daily_no,business_day::text AS order_day,kind,label,stage,version,lines FROM orders WHERE stage IN ('sent','preparing','ready') ORDER BY id":
+   "SELECT *,business_day::text AS order_day FROM orders WHERE stage<>'cancelled' AND (stage<>'served' OR method IS NULL) ORDER BY id DESC")
   if(bar)for(const row of rows)row.lines=row.lines.map(({name,kh,size,sugar,shots,ice,note,qty})=>({name,kh,size,sugar,shots,ice,note,qty}))
   res.json(rows)
  })
@@ -60,11 +66,11 @@ export function orders(app,db){
    data.kind,data.label,JSON.stringify(data.lines),data.total,data.rate]
   const result=old?await db.query(`UPDATE orders SET stage=$1,method=$2,paid_by=$3,
     paid_at=CASE WHEN method IS NULL AND $2::text IS NOT NULL THEN now() ELSE paid_at END,
-    kind=$4,label=$5,lines=$6,total=$7,rate=$8,version=version+1 WHERE id=$9 AND version=$10 RETURNING id`,[...args,id,version]):
+    kind=$4,label=$5,lines=$6,total=$7,rate=$8,version=version+1 WHERE id=$9 AND version=$10 RETURNING id,daily_no`,[...args,id,version]):
    typeof token==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(token)?
    await db.query(`INSERT INTO orders(stage,method,paid_by,kind,label,lines,total,rate,token,cashier,paid_at)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,CASE WHEN $2::text IS NULL THEN NULL ELSE now() END)
-    ON CONFLICT DO NOTHING RETURNING id`,[...args,token,req.user.id]):null
+    RETURNING id,daily_no`,[...args,token,req.user.id]).catch(err=>{if(err.code!=='23505')throw err}):null
   if(!result?.rows.length)return bad(409)
   res.json(result.rows[0])
  })

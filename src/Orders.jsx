@@ -21,9 +21,9 @@ export function useOrders(api,t){
   if(busy)return
   wait(true)
   try{
-   const {id}=await api('orders',{...order,action,method})
+   const {daily_no}=await api('orders',{...order,action,method})
    done?.()
-   say('#'+id+' · '+({pay:t('Payment recorded','បានបង់ប្រាក់'),send:t('Sent to barista','បានផ្ញើទៅអ្នកឆុងកាហ្វេ'),hold:t('Held','បានរក្សាទុក')}[action]||t('Updated','បានកែប្រែ')))
+   say('#'+daily_no+' · '+({pay:t('Payment recorded','បានបង់ប្រាក់'),send:t('Sent to barista','បានផ្ញើទៅអ្នកឆុងកាហ្វេ'),hold:t('Held','បានរក្សាទុក')}[action]||t('Updated','បានកែប្រែ')))
    api('orders').then(list).catch(()=>{})
   }catch(code){
    say(code===409?t('Order changed. Check open orders before retrying.','សូមពិនិត្យការបញ្ជាទិញឡើងវិញ។'):code===422?
@@ -50,13 +50,13 @@ export function Tickets({orders,t,bar=false,resume}){
  {orders.rows.map(r=>{
  const act=action=>orders.run({id:r.id,version:r.version},action)
  return <article key={r.id} className="bg-white rounded-2xl p-5 grid gap-3 break-words">
- <strong>#{r.id} · {r.kind==='dine'?t('Dine-in','ញ៉ាំនៅហាង'):t('Takeaway','ខ្ចប់')} {r.label}</strong>
+ <strong>#{r.daily_no} · {r.order_day} · {r.kind==='dine'?t('Dine-in','ញ៉ាំនៅហាង'):t('Takeaway','ខ្ចប់')} {r.label}</strong>
  <div>{stages[r.stage]} {!bar&&(r.method?t(' · Paid',' · បានបង់'):t(' · Unpaid',' · មិនទាន់បង់'))}</div>
  {r.lines.map((i,k)=><div key={k}>{i.qty} × {t(i.name,i.kh)}<Details i={i} t={t}/></div>)}
  {bar? r.stage!=='ready'&&<button className="primary" disabled={orders.busy} onClick={()=>act(r.stage==='sent'?'preparing':'ready')}>{r.stage==='sent'?t('Start preparing','ចាប់ផ្តើម'):stages.ready}</button>:
  <><strong>{money(r.total)}</strong>
  {r.stage==='held'?<><button className="primary" disabled={orders.busy} onClick={()=>resume(r)}>{t('Resume','បន្ត')}</button>
- <button disabled={orders.busy} onClick={()=>{if(window.confirm(t('Cancel order #','បោះបង់ #')+r.id+'?'))act('cancel')}}>{t('Cancel order','បោះបង់')}</button></>:
+ <button disabled={orders.busy} onClick={()=>{if(window.confirm(t('Cancel order #','បោះបង់ #')+r.daily_no+'?'))act('cancel')}}>{t('Cancel order','បោះបង់')}</button></>:
  <>{r.stage==='waiting'?<button className="primary" disabled={orders.busy} onClick={()=>act('send')}>{t('Send to barista','ផ្ញើទៅអ្នកឆុងកាហ្វេ')}</button>:
  r.stage!=='served'&&<button disabled={orders.busy} className="option" onClick={()=>act('served')}>{t('Mark served','បានប្រគល់')}</button>}
  {!r.method&&<Payment busy={orders.busy} t={t} total={r.total} confirm={m=>orders.run({id:r.id,version:r.version},'pay',null,m)}/>}</>}

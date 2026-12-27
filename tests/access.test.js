@@ -75,6 +75,9 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await post({...second,version:1,action:'send'})
  await post({...second,version:2,action:'served'})
  assert.equal((await open()).length,0)
+ await request('sales/day',undefined,b.cookie,403)
+ assert.equal((await request('sales/day',undefined,cashier.cookie)).data.total,52000)
+ assert.equal(second.daily_no,2)
  await request('logout',{},b.cookie)
  assert.equal((await request('session',undefined,b.cookie)).data.user,null)
  const path='staff/'+cashier.data.user.id

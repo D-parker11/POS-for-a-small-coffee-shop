@@ -1,3 +1,4 @@
+import Sales from './Sales.jsx'
 import React,{useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
@@ -47,8 +48,8 @@ function App({user,kh,api}){
  function reset(){save({});update(fresh())}
  function resume(r){
    if(lines.length||meta.id)return orders.say(t('Hold or clear the current order first.','សូមទុកការបញ្ជាទិញបច្ចុប្បន្នជាមុន។'))
-   const {id,version,label,kind,token}=r
-   update({id,version,label,kind,token})
+   const {id,version,label,kind,token,daily_no,order_day}=r
+   update({id,version,label,kind,token,daily_no,order_day})
    save(Object.fromEntries(r.lines.map(i=>[i.key,i])))
    orders.say('');view(false)
  }
@@ -58,12 +59,13 @@ function App({user,kh,api}){
    },method)
  }
  return <main lang={kh?'km':'en'}>
- <nav className="flex gap-3 mb-4">
+ <nav className="flex gap-2 mb-4 flex-wrap">
  <button className={open?'option':'primary flex-1'} onClick={()=>view(false)}>{t('Order','បញ្ជាទិញ')} · {money(total)}</button>
- <button className={open?'primary flex-1':'option'} onClick={()=>view(true)}>{t('Open orders','ការបញ្ជាទិញ')} ({orders.rows.length})</button>
+ <button className={open===true?'primary flex-1':'option'} onClick={()=>view(true)}>{t('Open orders','ការបញ្ជាទិញ')} ({orders.rows.length})</button>
+ <button className={open==='sales'?'primary flex-1':'option'} onClick={()=>view('sales')}>{t('Sales','ការលក់')}</button>
  </nav>
  {orders.message&&<p role="status" className="mb-3 p-3 rounded-xl bg-amber-100">{orders.message}</p>}
- {open?<Tickets orders={orders} t={t} resume={resume}/>:<>
+ {open==='sales'?<Sales api={api} user={user} t={t}/>:open?<Tickets orders={orders} t={t} resume={resume}/>:<>
  {drink&&<Drink item={drink} t={t} close={()=>select(null)} add={add}/>}
  <div className="grid md:grid-cols-[1fr_350px] gap-6"><section>
  <h1 className="text-3xl font-bold mb-5">{t('Menu','ម៉ឺនុយ')}</h1>
@@ -75,7 +77,7 @@ function App({user,kh,api}){
  <Photo photo={i.photo} id={i.id}/><span className="block p-3"><span className="float-right text-xl text-emerald-800">+</span>
  <strong className="block mb-1">{t(i.name,i.kh)}</strong>{money(i.price_khr)} <small>${(i.price_khr/i.rate).toFixed(2)}</small></span></button>)}</div></section>
  <aside id="current-order" className="bg-white rounded-3xl p-5 self-start md:sticky md:top-3 md:max-h-[95vh] overflow-auto">
- <h2 className="text-xl font-bold mb-3">{meta.id?'#'+meta.id:t('New order','ការបញ្ជាទិញថ្មី')}</h2>
+ <h2 className="text-xl font-bold mb-3">{meta.id?'#'+(meta.daily_no??orders.rows.find(r=>r.id===meta.id)?.daily_no??'…')+' · '+(meta.order_day||''):t('New order','ការបញ្ជាទិញថ្មី')}</h2>
  <fieldset disabled={orders.busy} className="mt-0!">
  <div className="flex gap-2">{['dine','away'].map(kind=><button key={kind} className="option" aria-pressed={meta.kind===kind} onClick={()=>update({...meta,kind})}>{kind==='dine'?t('Dine-in','ញ៉ាំនៅហាង'):t('Takeaway','ខ្ចប់')}</button>)}</div>
  <input className="w-full border rounded-xl border-stone-300 p-3 my-3" maxLength={60} value={meta.label} onChange={e=>update({...meta,label:e.target.value})} placeholder={t('Table or name (optional)','តុ ឬឈ្មោះ (មិនចាំបាច់)')}/>
