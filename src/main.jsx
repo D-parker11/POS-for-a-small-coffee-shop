@@ -34,7 +34,7 @@ function App({user,kh}){
  {err?t('Menu unavailable. Reload to retry.','មិនអាចបង្ហាញម៉ឺនុយបានទេ'):null}
  <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">{items.filter(i=>!cat||i.category_id===cat).map(i=>
  <button key={i.id} onClick={()=>i.category_id===4?add(i):select(i)} className="text-left overflow-hidden rounded-2xl bg-white shadow-sm hover:ring-2 ring-emerald-700">
- <Photo id={i.id}/><span className="block p-3"><span className="float-right text-xl text-emerald-800">+</span>
+ <Photo photo={i.photo} id={i.id}/><span className="block p-3"><span className="float-right text-xl text-emerald-800">+</span>
  <strong className="block mb-1">{t(i.name,i.kh)}</strong>{money(i.price_khr)} <small>${(i.price_khr/i.rate).toFixed(2)}</small></span></button>)}</div></section>
  <aside className="bg-white rounded-3xl p-5 self-start"><h2 className="text-xl font-bold mb-5">{t('Practice order','ការបញ្ជាទិញសាកល្បង')}</h2>
  {!lines.length&&t('Tap a product to begin.','ចុចលើផលិតផលដើម្បីចាប់ផ្តើម')}

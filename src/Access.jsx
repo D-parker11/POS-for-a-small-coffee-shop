@@ -1,3 +1,4 @@
+import Products from './Products.jsx'
 import React,{useEffect,useState} from 'react'
 
 async function api(path,body){
@@ -69,7 +70,8 @@ export default function Access({Menu}){
  return <div className="max-w-7xl mx-auto p-5 md:p-10" lang={kh?'km':'en'}>
  <header className="flex flex-wrap items-center gap-3 mb-8"><strong className="text-2xl mr-auto">CoffeePOS</strong>
  {user&&<span>{user.username}</span>}
- {user?.role==='owner'&&<button onClick={()=>show(!staff)}>{staff?t('Menu','ម៉ឺនុយ'):t('Employees','បុគ្គលិក')}</button>}
+ {user?.role==='owner'&&<button onClick={()=>show(staff==='products'?false:'products')}>{staff==='products'?t('Menu','ម៉ឺនុយ'):t('Products','ផលិតផល')}</button>}
+ {user?.role==='owner'&&<button onClick={()=>show(staff===true?false:true)}>{staff===true?t('Menu','ម៉ឺនុយ'):t('Employees','បុគ្គលិក')}</button>}
  <button className="bg-white rounded-full px-4" onClick={()=>lang(!kh)}>{t('ភាសាខ្មែរ','English')}</button>
  {user&&<button onClick={()=>api('logout',{}).then(()=>{set({});show(false)}).catch(()=>alert(t('Sign out failed. Retry.','សូមព្យាយាមម្តងទៀត។')))}>{t('Sign out','ចាកចេញ')}</button>}</header>
  {!session?'…':session.error?<button onClick={()=>location.reload()}>{t('Reconnect','ភ្ជាប់ឡើងវិញ')}</button>:
@@ -77,6 +79,6 @@ export default function Access({Menu}){
  <div className="h-36 bg-cover bg-center" style={{backgroundImage:'url(/menu/3.webp)'}}/>
  <div className="p-7"><Form key={String(session.setup)} mode={session.setup?'setup':'login'} t={t} done={set}/></div></section>:
  user.role==='barista'?<h1>{t('Barista station · Tickets coming soon','ផ្នែកឆុងកាហ្វេ · មុខងារនឹងមកដល់ឆាប់ៗនេះ')}</h1>:
- staff&&user.role==='owner'?<Staff t={t}/>:<Menu key={user.id} user={user} kh={kh}/>}
+ staff==='products'&&user.role==='owner'?<Products api={api} t={t}/>:staff&&user.role==='owner'?<Staff t={t}/>:<Menu key={user.id} user={user} kh={kh}/>}
  </div>
 }

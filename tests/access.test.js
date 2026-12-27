@@ -30,6 +30,16 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  const cashier=await request('login',cash)
  await request('menu',undefined,cashier.cookie)
  await request('staff',undefined,cashier.cookie,403)
+ const drink={name:'Test',kh:'តែ',category_id:3,price_khr:5000,medium_khr:6700,large_khr:9800,active:true,photo:null}
+ await request('products',drink,cashier.cookie,403)
+ await request('products',{...drink,medium_khr:-1},admin,400)
+ const {id}=(await request('products',drink,admin)).data
+ assert.equal((await request('menu',undefined,cashier.cookie)).data.find(i=>i.id===id).medium_khr,6700)
+ await request('products',{...drink,id,active:false},admin)
+ assert.equal((await request('menu',undefined,cashier.cookie)).data.some(i=>i.id===id),false)
+ assert.equal((await request('products',undefined,admin)).data.items.find(i=>i.id===id).active,false)
+ await request('products',{...drink,id,active:true,category_id:4},admin)
+ assert.equal((await request('menu',undefined,cashier.cookie)).data.find(i=>i.id===id).large_khr,null)
  await request('staff',bar,cashier.cookie,403)
  const b=await request('login',bar)
  await request('menu',undefined,b.cookie,403)

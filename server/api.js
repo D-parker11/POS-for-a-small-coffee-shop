@@ -1,3 +1,4 @@
+import {products} from './products.js'
 import express from 'express'
 import {scrypt,randomBytes,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
@@ -16,7 +17,7 @@ export function api(db){
   const attempts=[]
   const reject=(res,status=403)=>res.status(status).json({error:true})
   const ttl=8*60*60*1000
-  app.use(express.json({limit:'4kb'}))
+  app.use(express.json({limit:'720kb'}))
   app.use(async(req,res,next)=>{
     res.set('Cache-Control','no-store')
     if(!/^127\.0\.0\.1:\d+$/.test(req.headers.host)) return reject(res)
@@ -71,6 +72,7 @@ export function api(db){
   app.use((req,res,next)=>req.user?next():reject(res,401))
   app.get('/menu',async(req,res)=>req.user.role==='barista'?reject(res):res.json(await menu(db)))
   app.use((req,res,next)=>req.user.role==='owner'?next():reject(res))
+  products(app,db)
   app.get('/staff',async(req,res)=>res.json((await db.query('SELECT id,username,role,active FROM staff WHERE shop_id=1 ORDER BY id')).rows))
   app.post('/staff',credentials,async(req,res)=>{
     if(!['cashier','barista'].includes(req.body.role)) return reject(res,400)
