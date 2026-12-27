@@ -34,6 +34,7 @@ function App({user,kh,api}){
  const categories=[...new Map(items.map(i=>[i.category_id,t(i.category,i.category_kh)]))]
  const [drink,select]=useState(null)
  const lines=Object.values(cart)
+ const rate=(meta.id?meta.rate??lines[0]?.rate:items[0]?.rate)??lines[0]?.rate
  const total=lines.reduce((n,i)=>n+i.unit*i.qty,0)
  const change=(key,n)=>save(c=>changeQty(c,key,n))
  function add(item,size,sugar,shot,ice='',note='',qty=1){
@@ -50,8 +51,8 @@ function App({user,kh,api}){
  function reset(){save({});update(fresh())}
  function resume(r){
    if(lines.length||meta.id)return orders.say(t('Hold or clear the current order first.','សូមទុកការបញ្ជាទិញបច្ចុប្បន្នជាមុន។'))
-   const {id,version,label,kind,token,daily_no,order_day}=r
-   update({id,version,label,kind,token,daily_no,order_day})
+   const {id,version,label,kind,token,daily_no,order_day,rate}=r
+   update({id,version,label,kind,token,daily_no,order_day,rate})
    save(Object.fromEntries(r.lines.map(i=>[i.key,i])))
    orders.say('');view(false)
  }
@@ -69,7 +70,7 @@ function App({user,kh,api}){
  </nav>
  {orders.message&&<p role="status" className="mb-3 p-3 rounded-xl bg-amber-100">{orders.message}</p>}
  {open==='sales'?<Sales preview={preview} api={api} user={user} t={t}/>:open?<Tickets orders={orders} t={t} resume={resume}/>:<>
- {drink&&<Drink item={drink} t={t} close={()=>select(null)} add={add}/>}
+ {drink&&<Drink item={{...drink,rate:rate??drink.rate}} t={t} close={()=>select(null)} add={add}/>}
  <div className="grid md:grid-cols-[1fr_350px] gap-6"><section>
  <h1 className="text-3xl font-bold mb-5">{t('Menu','ម៉ឺនុយ')}</h1>
  <nav className="flex gap-2 flex-wrap mb-6">{[[0,t('All','ទាំងអស់')],...categories].map(([id,name])=>
@@ -78,7 +79,7 @@ function App({user,kh,api}){
  <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">{items.filter(i=>!cat||i.category_id===cat).map(i=>
  <button disabled={orders.busy} key={i.id} onClick={()=>i.category_id===4?add(i):select(i)} className="text-left overflow-hidden rounded-2xl bg-white shadow-sm hover:ring-2 ring-emerald-700">
  <Photo photo={i.photo} id={i.id}/><span className="block p-3"><span className="float-right text-xl text-emerald-800">+</span>
- <strong className="block mb-1">{t(i.name,i.kh)}</strong>{money(i.price_khr)} <small>${(i.price_khr/i.rate).toFixed(2)}</small></span></button>)}</div></section>
+ <strong className="block mb-1">{t(i.name,i.kh)}</strong>{money(i.price_khr)} <small>${(i.price_khr/(rate??i.rate)).toFixed(2)}</small></span></button>)}</div></section>
  <aside id="current-order" className="bg-white rounded-3xl p-5 self-start md:sticky md:top-3 md:max-h-[95vh] overflow-auto">
  <h2 className="text-xl font-bold mb-3">{meta.id?'#'+(meta.daily_no??orders.rows.find(r=>r.id===meta.id)?.daily_no??'…')+' · '+(meta.order_day||''):t('New order','ការបញ្ជាទិញថ្មី')}</h2>
  <fieldset disabled={orders.busy} className="mt-0!">
@@ -92,10 +93,10 @@ function App({user,kh,api}){
  <div className="flex items-center justify-between"><button className="w-11" onClick={()=>change(i.key,-1)}>−</button>{i.qty}<button className="w-11" disabled={i.qty>=99} onClick={()=>change(i.key,1)}>+</button>{money(i.qty*i.unit)}</div></div>)}
  <div className="font-bold text-xl mt-5">{t('Total','សរុប')} · {money(total)}</div>
  {lines.length>0&&<div className="grid gap-2 mt-2">
- <p>${(total/lines[0].rate).toFixed(2)} · $1 = {money(lines[0].rate)}</p>
+ <p>${(total/rate).toFixed(2)} · $1 = {money(rate)}</p>
  <div className="flex gap-2"><button className="option" onClick={()=>submit('hold')}>{t('Hold','ទុកសិន')}</button>
  <button className="option" onClick={()=>submit('send')}>{t('Send to barista','ផ្ញើទៅអ្នកឆុងកាហ្វេ')}</button></div>
- <Payment key={meta.token+':'+total} t={t} rate={lines[0].rate} total={total} busy={orders.busy} confirm={(m,cash)=>submit('pay',m,cash)}/>
+ <Payment key={meta.token+':'+total+':'+rate} t={t} rate={rate} total={total} busy={orders.busy} confirm={(m,cash)=>submit('pay',m,cash)}/>
  </div>}
  {(lines.length>0||meta.id)&&<button className="w-full text-stone-600" onClick={()=>{if(window.confirm(t('Discard local changes?','លុបការកែប្រែ?')))reset()}}>{meta.id?t('Discard changes','បោះបង់ការកែប្រែ'):t('Clear order','លុបការបញ្ជាទិញ')}</button>}
  {!saved&&<small role="alert">{t('Cart not saved locally','រក្សាទុកមិនបាន')}</small>}

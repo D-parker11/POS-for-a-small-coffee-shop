@@ -14,7 +14,10 @@ export function Slip({r,t,width}){
  const method={cash:t('Cash','សាច់ប្រាក់'),qr:'KHQR',card:t('Card','កាត'),other:t('Other','ផ្សេងៗ')}
  return <article className="slip" style={{width:width+'mm'}}>
   <header className="text-center">
+   {r.logo&&<img className="mx-auto mb-1" style={{maxWidth:'36mm',maxHeight:'18mm'}} src={r.logo} alt=""/>}
    <strong className="text-lg">{r.shop}</strong>
+   {r.address&&<small className="whitespace-pre-line">{r.address}</small>}
+   {r.phone&&<small>{r.phone}</small>}
    <p>{t('Paid receipt','បង្កាន់ដៃបង់ប្រាក់')} · #{r.daily_no}</p>
    <p>{r.kind==='dine'?t('Dine-in','ញ៉ាំនៅហាង'):t('Takeaway','ខ្ចប់')} {r.label}</p>
   </header>
@@ -42,6 +45,10 @@ export function Slip({r,t,width}){
     <Row name={t('Change','ប្រាក់អាប់')} value={changeLabel(cash)}/>
    </>}
    <hr/>
+   {r.wifi_password&&<div className="text-center">
+    <strong>Wi-Fi {r.wifi_name}</strong>
+    <p className="whitespace-pre-wrap">{t('Password','ពាក្យសម្ងាត់')} · {r.wifi_password}</p>
+   </div>}
    <p className="text-center">{t('Thank you!','សូមអរគុណ!')}</p>
   </footer>
  </article>

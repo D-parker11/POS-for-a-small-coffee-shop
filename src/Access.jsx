@@ -1,3 +1,4 @@
+import Settings from './Settings.jsx'
 import {Barista} from './Orders.jsx'
 import Products from './Products.jsx'
 import React,{useEffect,useState} from 'react'
@@ -91,6 +92,12 @@ export default function Access({Menu}){
  const [session,set]=useState(null),[kh,lang]=useState(false),[staff,show]=useState(false)
  const t=(en,km)=>kh?km:en
  const user=session?.user
+ const [brand,branding]=useState(null)
+ useEffect(()=>{
+  let active=true
+  if(user)api('brand').then(data=>{if(active)branding(data)}).catch(()=>{})
+  return ()=>{active=false}
+ },[user?.id])
  useEffect(()=>{
   let alive=true
   const check=()=>api('session').then(data=>{
@@ -102,8 +109,11 @@ export default function Access({Menu}){
   return ()=>{alive=false;clearInterval(id);window.removeEventListener('focus',check)}
  },[user?.id])
  return <div className="max-w-7xl mx-auto p-5 md:p-10" lang={kh?'km':'en'}>
- <header className="flex flex-wrap items-center gap-3 mb-8"><strong className="text-2xl mr-auto">CoffeePOS</strong>
+ <header className="flex flex-wrap items-center gap-3 mb-8"><strong className="text-2xl mr-auto flex items-center gap-3 min-w-0">
+ {brand?.logo&&<img src={brand.logo} alt="" className="max-w-24 max-h-14 object-contain"/>}
+ <span className="break-all">{brand?.name||'CoffeePOS'}</span></strong>
  {user&&<span>{user.username}</span>}
+ {user?.role==='owner'&&<button onClick={()=>show(staff==='settings'?false:'settings')}>{staff==='settings'?t('Menu','ម៉ឺនុយ'):t('Shop settings','ការកំណត់ហាង')}</button>}
  {user?.role==='owner'&&<button onClick={()=>show(staff==='products'?false:'products')}>{staff==='products'?t('Menu','ម៉ឺនុយ'):t('Products','ផលិតផល')}</button>}
  {user?.role==='owner'&&<button onClick={()=>show(staff===true?false:true)}>{staff===true?t('Menu','ម៉ឺនុយ'):t('Employees','បុគ្គលិក')}</button>}
  <button className="bg-white rounded-full px-4" onClick={()=>lang(!kh)}>{t('ភាសាខ្មែរ','English')}</button>
@@ -112,6 +122,6 @@ export default function Access({Menu}){
  !user?<section className="mx-auto max-w-md bg-white shadow-sm rounded-3xl overflow-hidden">
  <div className="h-36 bg-cover bg-center" style={{backgroundImage:'url(/menu/3.webp)'}}/>
  <div className="p-7"><Form key={String(session.setup)} mode={session.setup?'setup':'login'} t={t} done={set}/></div></section>:
- user.role==='barista'?<Barista api={api} t={t}/>:  staff==='products'&&user.role==='owner'?<Products api={api} t={t}/>:staff&&user.role==='owner'?<Staff t={t}/>:<Menu api={api} key={user.id} user={user} kh={kh}/>}
+ user.role==='barista'?<Barista api={api} t={t}/>:  staff==='settings'&&user.role==='owner'?<Settings api={api} t={t} onSave={branding}/>:staff==='products'&&user.role==='owner'?<Products api={api} t={t}/>:staff&&user.role==='owner'?<Staff t={t}/>:<Menu api={api} key={user.id} user={user} kh={kh}/>}
  </div>
 }

@@ -1,3 +1,4 @@
+import {settings} from './settings.js'
 import {orders} from './orders.js'
 import {products} from './products.js'
 import express from 'express'
@@ -71,9 +72,14 @@ export function api(db){
     }finally{creating=false}
   })
   app.use((req,res,next)=>req.user?next():reject(res,401))
+  app.get('/brand',async(req,res)=>{
+    const result=await db.query('SELECT name,logo FROM shops WHERE id=1')
+    res.json(result.rows[0])
+  })
   orders(app,db)
   app.get('/menu',async(req,res)=>req.user.role==='barista'?reject(res):res.json(await menu(db)))
   app.use((req,res,next)=>req.user.role==='owner'?next():reject(res))
+  settings(app,db)
   products(app,db)
   app.get('/staff',async(req,res)=>res.json((await db.query('SELECT id,username,role,active FROM staff WHERE shop_id=1 ORDER BY id')).rows))
   app.post('/staff',credentials,async(req,res)=>{

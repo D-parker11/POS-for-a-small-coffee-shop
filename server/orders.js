@@ -27,7 +27,9 @@ export function orders(app,db){
   const id=Number(req.params.id)
   if(!Number.isInteger(id)||id<1||id>2147483647)return res.status(400).json({error:true})
   const {rows}=await db.query(`SELECT o.daily_no,o.business_day::text AS day,o.kind,o.label,
-    o.lines,o.total,o.rate,o.method,o.cash_details,s.username,h.name AS shop,
+    o.lines,o.total,o.rate,o.method,o.cash_details,s.username,h.name AS shop,h.logo,h.address,h.phone,
+    CASE WHEN h.print_wifi THEN h.wifi_name END AS wifi_name,
+    CASE WHEN h.print_wifi THEN h.wifi_password END AS wifi_password,
     to_char(o.paid_at AT TIME ZONE 'Asia/Phnom_Penh','YYYY-MM-DD HH24:MI') AS paid
    FROM orders o JOIN staff s ON s.id=o.paid_by JOIN shops h ON h.id=s.shop_id
    WHERE h.id=1 AND o.id=$1 AND o.paid_at IS NOT NULL AND o.method IS NOT NULL
@@ -82,7 +84,8 @@ export function orders(app,db){
    if(!clean)return bad(422)
    const total=clean.reduce((n,l)=>n+l.qty*l.unit,0)
    if(!Number.isSafeInteger(total))return bad()
-   data={kind,label,lines:clean,total,rate:clean[0].rate}
+   data={kind,label,lines:clean,total,rate:old?.rate??clean[0].rate}
+   for(const line of clean)line.rate=data.rate
   }
   let cash=old?.cash_details??null
   if(action==='pay'&&method==='cash'){

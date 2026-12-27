@@ -101,6 +101,30 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  assert.equal((await request('receipts/'+first.id,undefined,cashier.cookie)).data.method,'qr')
  await db.exec("UPDATE products SET price_khr=99000 WHERE id=3; UPDATE shops SET khr_per_usd=4100")
  assert.deepEqual((await request(receiptPath,undefined,cashier.cookie)).data,paid)
+ const original=(await request('settings',undefined,admin)).data
+ assert.equal(original.print_wifi,false)
+ const profile={...original,name:'Test Café',phone:'+855 123',address:'Phnom Penh',
+  logo:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aK0kAAAAASUVORK5CYII=',
+  wifi_name:'Guest',wifi_password:'demo-only',khr_per_usd:4200}
+ for(const cookie of [cashier.cookie,b.cookie]){
+  await request('settings',undefined,cookie,403)
+  await request('settings',profile,cookie,403)
+ }
+ await request('settings',{...profile,khr_per_usd:0},admin,400)
+ await request('settings',{...profile,logo:'bad'},admin,400)
+ await request('settings',profile,admin)
+ assert.deepEqual((await request('settings',undefined,admin)).data,profile)
+ assert.deepEqual((await request('brand',undefined,cashier.cookie)).data,{name:profile.name,logo:profile.logo})
+ const hidden=(await request(receiptPath,undefined,cashier.cookie)).data
+ assert.equal(hidden.wifi_password,null)
+ assert.equal(hidden.rate,4000)
+ assert.equal(hidden.address,profile.address)
+ assert.equal(hidden.phone,profile.phone)
+ assert.equal((await request('menu',undefined,cashier.cookie)).data[0].rate,4200)
+ await request('settings',{...profile,print_wifi:true},admin)
+ assert.equal((await request(receiptPath,undefined,cashier.cookie)).data.wifi_password,profile.wifi_password)
+ await request('settings',original,admin)
+ assert.equal((await request(receiptPath,undefined,cashier.cookie)).data.wifi_password,null)
  await request('staff',{...cash,username:'other'},admin)
  const peer=await request('login',{...cash,username:'other'})
  await request(receiptPath,undefined,peer.cookie,404)
