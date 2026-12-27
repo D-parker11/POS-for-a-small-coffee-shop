@@ -40,3 +40,4 @@ $$;
 DROP TRIGGER IF EXISTS number_order ON orders;
 CREATE TRIGGER number_order BEFORE INSERT ON orders FOR EACH ROW EXECUTE FUNCTION assign_order_number();
 COMMIT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS cash_details jsonb;

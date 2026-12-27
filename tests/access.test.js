@@ -69,7 +69,12 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  assert.equal((await open())[0].method,null)
  await post({...first,version:5,action:'pay',method:'qr'})
  assert.equal((await open()).length,0)
- const second=(await post({...draft,kind:'away',token:crypto.randomUUID(),action:'pay',method:'cash'})).data
+ const tender={rate:4000,riel:10000,cents:500,mode:'riel',dollars:0}
+ const sale={...draft,kind:'away',token:crypto.randomUUID(),action:'pay',method:'cash'}
+ await post(sale,400)
+ await post({...sale,cash:{...tender,riel:5000}},400)
+ const second=(await post({...sale,cash:{...tender,changeRiel:1}})).data
+ assert.equal(second.cash_details.changeRiel,4000)
  assert.equal((await open())[0].stage,'waiting')
  await post({...second,version:1,action:'pay',method:'cash'},409)
  await post({...second,version:1,action:'send'})
@@ -81,6 +86,8 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await request('sales/month?date=2025-13',undefined,admin,400)
  await request('sales/year?date=2025',undefined,admin)
  assert.equal((await request('sales/day',undefined,cashier.cookie)).data.total,52000)
+ const history=(await request('sales/day',undefined,cashier.cookie)).data.receipts
+ assert.equal(history.find(r=>r.method==='cash').cash_details.changeRiel,4000)
  assert.equal(second.daily_no,2)
  await request('logout',{},b.cookie)
  assert.equal((await request('session',undefined,b.cookie)).data.user,null)

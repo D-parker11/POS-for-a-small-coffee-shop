@@ -26,7 +26,7 @@ export async function sales(db,user,period,at=null,date=null){
  }
  const {rows}=await db.query(`
   SELECT o.daily_no, o.business_day::text AS day, to_char(o.paid_at AT TIME ZONE 'Asia/Phnom_Penh','DD Mon HH24:MI') AS paid,
-   o.method,o.total,o.rate,o.lines,s.username
+   o.method,o.total,o.rate,o.cash_details,o.lines,s.username
   FROM orders o JOIN staff s ON o.paid_by=s.id
   WHERE s.shop_id=1 AND o.stage<>'cancelled' AND o.method IS NOT NULL
   AND o.paid_at>=($1::date::timestamp AT TIME ZONE 'Asia/Phnom_Penh')

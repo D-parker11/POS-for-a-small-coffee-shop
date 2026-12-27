@@ -1,3 +1,5 @@
+import {Cash,changeLabel} from './Cash.jsx'
+import {settle,amount} from './cash.js'
 import React,{useEffect,useState} from 'react'
 import {money} from './Drink.jsx'
 import {shotCount} from './cart.js'
@@ -17,13 +19,13 @@ export function useOrders(api,t){
   const timer=setInterval(load,5000)
   return ()=>{active=false;clearInterval(timer)}
  },[api])
- async function run(order,action,done,method){
+ async function run(order,action,done,method,cash){
   if(busy)return
   wait(true)
   try{
-   const {daily_no}=await api('orders',{...order,action,method})
+   const {daily_no,cash_details}=await api('orders',{...order,action,method,cash})
    done?.()
-   say('#'+daily_no+' · '+({pay:t('Payment recorded','បានបង់ប្រាក់'),send:t('Sent to barista','បានផ្ញើទៅអ្នកឆុងកាហ្វេ'),hold:t('Held','បានរក្សាទុក')}[action]||t('Updated','បានកែប្រែ')))
+   say('#'+daily_no+' · '+({pay:t('Payment recorded','បានបង់ប្រាក់'),send:t('Sent to barista','បានផ្ញើទៅអ្នកឆុងកាហ្វេ'),hold:t('Held','បានរក្សាទុក')}[action]||t('Updated','បានកែប្រែ'))+(action==='pay'&&cash_details?' · '+t('Change','ប្រាក់អាប់')+' '+changeLabel(cash_details):''))
    api('orders').then(list).catch(()=>{})
   }catch(code){
    say(code===409?t('Order changed. Check open orders before retrying.','សូមពិនិត្យការបញ្ជាទិញឡើងវិញ។'):code===422?
@@ -33,14 +35,19 @@ export function useOrders(api,t){
  }
  return {rows,busy,message,run,say}
 }
-export function Payment({t,total,confirm,busy}){
+export function Payment({t,total,rate,confirm,busy}){
+ const [input,set]=useState({riel:'',usd:'',mode:'riel',dollars:''})
+ const cash={rate,riel:amount(input.riel),cents:amount(input.usd,true),mode:input.mode,dollars:amount(input.dollars)}
+ const result=settle(Number(total),rate,cash)
+ const valid=result&&!result.short&&!result.excess
  const [method,pick]=useState('')
  if(!method)return <button disabled={busy} className="primary" onClick={()=>pick('choose')}>{t('Payment','ទូទាត់')} · {money(total)}</button>
  return <div className="rounded-xl bg-emerald-50 p-3 grid gap-2">
  <select className="p-3 rounded-lg bg-white" aria-label={t('Method','វិធីទូទាត់')} value={method} onChange={e=>pick(e.target.value)}>
  <option disabled value="choose">{t('Select payment method','ជ្រើសរើសវិធីទូទាត់')}</option><option value="cash">{t('Cash','សាច់ប្រាក់')}</option><option value="qr">KHQR</option><option value="card">{t('Card','កាត')}</option><option value="other">{t('Other','ផ្សេងៗ')}</option></select>
+ {method==='cash'&&<Cash t={t} total={Number(total)} rate={rate} input={input} set={set} result={result}/>}
  <small>{method==='qr'?t('Verify the deposit in the shop banking app first.','ពិនិត្យប្រាក់ចូលក្នុងកម្មវិធីធនាគារហាងជាមុន។'):t('Confirm only after receiving the full amount.','បញ្ជាក់ក្រោយពេលទទួលប្រាក់ពេញលេញ។')}</small>
- <button disabled={busy||method==='choose'} className="primary" onClick={()=>confirm(method)}>{t('Confirm received','បញ្ជាក់ការទទួលប្រាក់')} · {money(total)}</button>
+ <button disabled={busy||method==='choose'||(method==='cash'&&!valid)} className="primary" onClick={()=>confirm(method,method==='cash'?cash:undefined)}>{t('Confirm received','បញ្ជាក់ការទទួលប្រាក់')} · {money(total)}</button>
  <button onClick={()=>pick('')}>{t('Back','ត្រឡប់')}</button></div>
 }
 export function Tickets({orders,t,bar=false,resume}){
@@ -59,7 +66,7 @@ export function Tickets({orders,t,bar=false,resume}){
  <button disabled={orders.busy} onClick={()=>{if(window.confirm(t('Cancel order #','បោះបង់ #')+r.daily_no+'?'))act('cancel')}}>{t('Cancel order','បោះបង់')}</button></>:
  <>{r.stage==='waiting'?<button className="primary" disabled={orders.busy} onClick={()=>act('send')}>{t('Send to barista','ផ្ញើទៅអ្នកឆុងកាហ្វេ')}</button>:
  r.stage!=='served'&&<button disabled={orders.busy} className="option" onClick={()=>act('served')}>{t('Mark served','បានប្រគល់')}</button>}
- {!r.method&&<Payment busy={orders.busy} t={t} total={r.total} confirm={m=>orders.run({id:r.id,version:r.version},'pay',null,m)}/>}</>}
+ {!r.method&&<Payment busy={orders.busy} t={t} total={Number(r.total)} rate={r.rate} confirm={(m,cash)=>orders.run({id:r.id,version:r.version},'pay',null,m,cash)}/>}</>}
  </>}
  </article>})}</section>
 }

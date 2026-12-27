@@ -53,10 +53,10 @@ function App({user,kh,api}){
    save(Object.fromEntries(r.lines.map(i=>[i.key,i])))
    orders.say('');view(false)
  }
- function submit(action,method){
+ function submit(action,method,cash){
    orders.run({...meta,lines},action,()=>{
     reset();view(action==='pay')
-   },method)
+   },method,cash)
  }
  return <main lang={kh?'km':'en'}>
  <nav className="flex gap-2 mb-4 flex-wrap">
@@ -92,7 +92,7 @@ function App({user,kh,api}){
  <p>${(total/lines[0].rate).toFixed(2)} · $1 = {money(lines[0].rate)}</p>
  <div className="flex gap-2"><button className="option" onClick={()=>submit('hold')}>{t('Hold','ទុកសិន')}</button>
  <button className="option" onClick={()=>submit('send')}>{t('Send to barista','ផ្ញើទៅអ្នកឆុងកាហ្វេ')}</button></div>
- <Payment key={meta.token} t={t} total={total} busy={orders.busy} confirm={m=>submit('pay',m)}/>
+ <Payment key={meta.token+':'+total} t={t} rate={lines[0].rate} total={total} busy={orders.busy} confirm={(m,cash)=>submit('pay',m,cash)}/>
  </div>}
  {(lines.length>0||meta.id)&&<button className="w-full text-stone-600" onClick={()=>{if(window.confirm(t('Discard local changes?','លុបការកែប្រែ?')))reset()}}>{meta.id?t('Discard changes','បោះបង់ការកែប្រែ'):t('Clear order','លុបការបញ្ជាទិញ')}</button>}
  {!saved&&<small role="alert">{t('Cart not saved locally','រក្សាទុកមិនបាន')}</small>}

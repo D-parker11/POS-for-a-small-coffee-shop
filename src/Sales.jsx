@@ -1,3 +1,4 @@
+import {changeLabel} from './Cash.jsx'
 import React,{useEffect,useState} from 'react'
 import {money} from './Drink.jsx'
 
@@ -63,7 +64,11 @@ export default function Sales({api,t,user}){
  <h2 className="font-bold mb-2">{t('Payment history','ប្រវត្តិទូទាត់')}</h2>
  {!report.receipts.length&&t('No payments for this period.','គ្មានការទូទាត់ក្នុងអំឡុងពេលនេះ។')}
  {report.receipts.map(r=><div key={r.day+':'+r.daily_no} className="border-t border-stone-200 flex items-center justify-between py-3 gap-2">
- <div><strong>#{r.daily_no}</strong> · {r.day} · {methods[r.method]}<small className="block">{t('Paid','បានបង់')} {r.paid} · {r.username} · {r.count} {t('items','មុខ')}</small></div><strong>{money(r.total)}</strong></div>)}
+ <div><strong>#{r.daily_no}</strong> · {r.day} · {methods[r.method]}<small className="block">{t('Paid','បានបង់')} {r.paid} · {r.username} · {r.count} {t('items','មុខ')}</small>
+ {r.cash_details&&<small className="block text-emerald-800">
+ {t('Received','ទទួល')} {money(r.cash_details.riel)} + ${(r.cash_details.cents/100).toFixed(2)}
+ {' · '}{t('Change','ប្រាក់អាប់')} {changeLabel(r.cash_details)}
+ </small>}</div><strong>{money(r.total)}</strong></div>)}
  </article></>}</>}
  </section>
 }
