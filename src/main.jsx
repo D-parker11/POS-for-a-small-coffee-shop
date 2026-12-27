@@ -3,9 +3,16 @@ import {createRoot} from 'react-dom/client'
 import './style.css'
 import {Drink,Photo,money} from './Drink.jsx'
 import {addItem,changeQty} from './cart.js'
+import {readDraft,writeDraft} from './draft.js'
 function App(){
+ const [draft]=useState(()=>readDraft())
+ const [saved,status]=useState(draft.ok)
+
  const [items,set]=useState([]),[err,fail]=useState(false),[kh,lang]=useState(false)
- const [cat,filter]=useState(0),[cart,save]=useState({})
+ const [cat,filter]=useState(0),[cart,save]=useState(draft.cart)
+ useEffect(()=>{
+   if(cart!==draft.cart) status(writeDraft(cart))
+ },[cart,draft])
  const t=(en,km)=>kh?km:en
  useEffect(()=>{fetch('/api/menu').then(r=>r.json()).then(set).catch(()=>fail(true))},[])
  const categories=[...new Map(items.map(i=>[i.category_id,t(i.category,i.category_kh)]))]
@@ -38,6 +45,9 @@ function App(){
  <div className="font-bold text-xl mt-6">{t('Total','សរុប')} · {money(total)}</div>
  {items.length>0&&<p>${(total/items[0].rate).toFixed(2)} · $1 = {money(items[0].rate)}</p>}
  <button onClick={()=>save({})} className="my-4 w-full rounded-xl bg-emerald-900 text-white">{t('Clear order','លុបការបញ្ជាទិញ')}</button>
- <small>{t('Demo only. Refreshing clears the cart.','សាកល្បងប៉ុណ្ណោះ។ ការផ្ទុកទំព័រឡើងវិញនឹងលុបការបញ្ជាទិញ។')}</small></aside></div></main>
+ <small role="status" className={saved?'':'text-red-700'}>{!saved
+ ?t('Check your cart. Browser storage unavailable or draft unreadable.','សូមពិនិត្យការបញ្ជាទិញ។ មានបញ្ហាក្នុងការរក្សាទុក។')
+ :lines.length?t('Practice cart saved in this browser.','បានរក្សាទុកការបញ្ជាទិញសាកល្បងក្នុងកម្មវិធីរុករកនេះ។')
+ :t('Practice only · No payment taken','សាកល្បងប៉ុណ្ណោះ · មិនទាន់បង់ប្រាក់')}</small></aside></div></main>
 }
 createRoot(document.getElementById('root')).render(<App/>)
