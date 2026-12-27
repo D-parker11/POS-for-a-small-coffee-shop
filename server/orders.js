@@ -1,0 +1,71 @@
+import {menu} from './db.js'
+import {drinkPrice,isCoffee,sugarLevels,shotCount} from '../src/cart.js'
+
+function snapshot(lines,items){
+ if(!Array.isArray(lines)||!lines.length||lines.length>100)return
+ const result=[]
+ for(const line of lines){
+  const p=items.find(i=>i.id===line?.id)
+  if(!p||!Number.isInteger(line.qty)||line.qty<1||line.qty>99)return
+  const {photo,...product}=p
+  const {size,sugar,qty,ice='',note=''}=line
+  const shots=shotCount(line)
+  if(p.category_id===4?(size!=null||sugar!=null):(!['S','M','L'].includes(size)||!sugarLevels.includes(sugar)))return
+  if(!Number.isInteger(shots)||shots<0||shots>99||(!isCoffee(p)&&shots))return
+  if(!['','none','less','normal','extra'].includes(ice)||typeof note!=='string'||note.length>160)return
+  const unit=drinkPrice(p,size,shots)
+  if(unit!==line.unit)return
+  result.push({...product,size,sugar,qty,ice,note,shots,unit,key:'saved:'+result.length})
+ }
+ return result
+}
+export function orders(app,db){
+ app.get('/orders',async(req,res)=>{
+  const bar=req.user.role==='barista'
+  const {rows}=await db.query(bar?
+   "SELECT id,kind,label,stage,version,lines FROM orders WHERE stage IN ('sent','preparing','ready') ORDER BY id":
+   "SELECT * FROM orders WHERE stage<>'cancelled' AND (stage<>'served' OR method IS NULL) ORDER BY id DESC")
+  if(bar)for(const row of rows)row.lines=row.lines.map(({name,kh,size,sugar,shots,ice,note,qty})=>({name,kh,size,sugar,shots,ice,note,qty}))
+  res.json(rows)
+ })
+ app.post('/orders',async(req,res)=>{
+  const {id,version,token,action,method,kind,label='',lines}=req.body??{}
+  const bar=req.user.role==='barista'
+  const kitchen=['preparing','ready'].includes(action)
+  const bad=(code=400)=>res.status(code).json({error:true})
+  if((bar&&!kitchen)||(kitchen&&req.user.role==='cashier'))return bad(403)
+  if(action==='pay'&&!['cash','qr','card','other'].includes(method))return bad()
+  let old
+  if(id!=null){
+   if(!Number.isInteger(id)||!Number.isInteger(version))return bad()
+   old=(await db.query('SELECT * FROM orders WHERE id=$1 AND version=$2',[id,version])).rows[0]
+   if(!old)return bad(409)
+  }
+  const stage=old?.stage??'held'
+  const next={hold:{held:'held'},cancel:{held:'cancelled'},send:{held:'sent',waiting:'sent'},
+    preparing:{sent:'preparing'},ready:{preparing:'ready'},served:{sent:'served',preparing:'served',ready:'served'}}
+  if(action!=='pay'&&!Object.hasOwn(next,action))return bad()
+  const target=action==='pay'&&!old?.method&&stage!=='cancelled'?(stage==='held'?'waiting':stage):next[action]?.[stage]
+  if(!target||(!old&&!['hold','send','pay'].includes(action)))return bad(409)
+  let data=old
+  if(stage==='held'&&action!=='cancel'){
+   if(!['dine','away'].includes(kind)||typeof label!=='string'||label.length>60)return bad()
+   const clean=snapshot(lines,await menu(db))
+   if(!clean)return bad(422)
+   const total=clean.reduce((n,l)=>n+l.qty*l.unit,0)
+   if(!Number.isSafeInteger(total))return bad()
+   data={kind,label,lines:clean,total,rate:clean[0].rate}
+  }
+  const args=[target,action==='pay'?method:old?.method??null,action==='pay'?req.user.id:old?.paid_by??null,
+   data.kind,data.label,JSON.stringify(data.lines),data.total,data.rate]
+  const result=old?await db.query(`UPDATE orders SET stage=$1,method=$2,paid_by=$3,
+    paid_at=CASE WHEN method IS NULL AND $2::text IS NOT NULL THEN now() ELSE paid_at END,
+    kind=$4,label=$5,lines=$6,total=$7,rate=$8,version=version+1 WHERE id=$9 AND version=$10 RETURNING id`,[...args,id,version]):
+   typeof token==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(token)?
+   await db.query(`INSERT INTO orders(stage,method,paid_by,kind,label,lines,total,rate,token,cashier,paid_at)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,CASE WHEN $2::text IS NULL THEN NULL ELSE now() END)
+    ON CONFLICT DO NOTHING RETURNING id`,[...args,token,req.user.id]):null
+  if(!result?.rows.length)return bad(409)
+  res.json(result.rows[0])
+ })
+}

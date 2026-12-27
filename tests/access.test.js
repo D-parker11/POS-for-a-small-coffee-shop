@@ -49,6 +49,32 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await request('staff',bar,cashier.cookie,403)
  const b=await request('login',bar)
  await request('menu',undefined,b.cookie,403)
+ const line={id:3,size:'S',sugar:25,shots:2,unit:13000,qty:2,note:'test',ice:'less'}
+ const draft={token:crypto.randomUUID(),lines:[line],kind:'dine',action:'hold'}
+ const post=(body,code=200,auth=cashier.cookie)=>request('orders',body,auth,code)
+ const open=async(auth=cashier.cookie)=>(await request('orders',undefined,auth)).data
+ await post({...draft,lines:[{...line,unit:5}]},422)
+ await post(draft,403,b.cookie)
+ const first=(await post(draft)).data
+ await post(draft,409)
+ assert.equal(Number((await open())[0].total),26000)
+ await post({...draft,...first,version:1,action:'send'})
+ await post({...draft,...first,version:1},409)
+ const ticket=(await open(b.cookie))[0]
+ assert.equal(ticket.lines[0].ice,'less')
+ assert.equal(ticket.lines[0].unit,undefined)
+ await post({...first,version:2,action:'preparing'},200,b.cookie)
+ await post({...first,version:3,action:'ready'},200,b.cookie)
+ await post({...first,version:4,action:'served'})
+ assert.equal((await open())[0].method,null)
+ await post({...first,version:5,action:'pay',method:'qr'})
+ assert.equal((await open()).length,0)
+ const second=(await post({...draft,kind:'away',token:crypto.randomUUID(),action:'pay',method:'cash'})).data
+ assert.equal((await open())[0].stage,'waiting')
+ await post({...second,version:1,action:'pay',method:'cash'},409)
+ await post({...second,version:1,action:'send'})
+ await post({...second,version:2,action:'served'})
+ assert.equal((await open()).length,0)
  await request('logout',{},b.cookie)
  assert.equal((await request('session',undefined,b.cookie)).data.user,null)
  const path='staff/'+cashier.data.user.id

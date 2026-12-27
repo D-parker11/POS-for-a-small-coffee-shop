@@ -1,3 +1,4 @@
+import {Barista} from './Orders.jsx'
 import Products from './Products.jsx'
 import React,{useEffect,useState} from 'react'
 
@@ -45,8 +46,8 @@ function Staff({t}){
  const [edit,choose]=useState(null),[busy,wait]=useState(false),[saved,notice]=useState('')
  const roles={
   owner:[t('Owner','ម្ចាស់ហាង'),t('Use the POS, manage products and prices, manage employees and assign roles.','ប្រើ POS គ្រប់គ្រងផលិតផល តម្លៃ បុគ្គលិក និងតួនាទី។')],
-  cashier:[t('Cashier','អ្នកគិតលុយ'),t('View the menu, customize drinks and manage a practice cart. No staff or product settings.','មើលម៉ឺនុយ ជ្រើសរើសជម្រើសភេសជ្ជៈ និងគ្រប់គ្រងការបញ្ជាទិញសាកល្បង។')],
-  barista:[t('Barista','អ្នកឆុងកាហ្វេ'),t('Barista screen only. Tickets are coming later. No cashier or admin access.','ប្រើតែផ្ទាំងឆុងកាហ្វេ។ មុខងារបញ្ជាទិញនឹងមកដល់ឆាប់ៗនេះ។')]
+  cashier:[t('Cashier','អ្នកគិតលុយ'),t('View the menu, customize drinks and manage orders and record payments. No staff or product settings.','មើលម៉ឺនុយ ជ្រើសរើសជម្រើសភេសជ្ជៈ និងគ្រប់គ្រងការបញ្ជាទិញ។')],
+  barista:[t('Barista','អ្នកឆុងកាហ្វេ'),t('View tickets and mark drinks preparing or ready.','មើលបញ្ជីភេសជ្ជៈ និងកែស្ថានភាព។')]
  }
  const load=()=>api('staff').then(list).catch(()=>fail(true))
  useEffect(()=>{load()},[])
@@ -111,7 +112,6 @@ export default function Access({Menu}){
  !user?<section className="mx-auto max-w-md bg-white shadow-sm rounded-3xl overflow-hidden">
  <div className="h-36 bg-cover bg-center" style={{backgroundImage:'url(/menu/3.webp)'}}/>
  <div className="p-7"><Form key={String(session.setup)} mode={session.setup?'setup':'login'} t={t} done={set}/></div></section>:
- user.role==='barista'?<h1>{t('Barista station · Tickets coming soon','ផ្នែកឆុងកាហ្វេ · មុខងារនឹងមកដល់ឆាប់ៗនេះ')}</h1>:
- staff==='products'&&user.role==='owner'?<Products api={api} t={t}/>:staff&&user.role==='owner'?<Staff t={t}/>:<Menu key={user.id} user={user} kh={kh}/>}
+ user.role==='barista'?<Barista api={api} t={t}/>:  staff==='products'&&user.role==='owner'?<Products api={api} t={t}/>:staff&&user.role==='owner'?<Staff t={t}/>:<Menu api={api} key={user.id} user={user} kh={kh}/>}
  </div>
 }

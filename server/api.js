@@ -1,3 +1,4 @@
+import {orders} from './orders.js'
 import {products} from './products.js'
 import express from 'express'
 import {scrypt,randomBytes,timingSafeEqual} from 'node:crypto'
@@ -70,6 +71,7 @@ export function api(db){
     }finally{creating=false}
   })
   app.use((req,res,next)=>req.user?next():reject(res,401))
+  orders(app,db)
   app.get('/menu',async(req,res)=>req.user.role==='barista'?reject(res):res.json(await menu(db)))
   app.use((req,res,next)=>req.user.role==='owner'?next():reject(res))
   products(app,db)
