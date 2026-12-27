@@ -23,8 +23,15 @@ function snapshot(lines,items){
 export function orders(app,db){
  app.get('/sales/:period',async(req,res)=>{
   if(req.user.role==='barista')return res.status(403).json({error:true})
-  if(!['day','week','month'].includes(req.params.period))return res.status(400).json({error:true})
-  res.json(await sales(db,req.user,req.params.period))
+  const {period}=req.params
+  const {date}=req.query
+  if((date!==undefined||period==='year')&&req.user.role!=='owner')return res.status(403).json({error:true})
+  const pattern={month:/^[1-9]\d{3}-(0[1-9]|1[0-2])$/,year:/^[1-9]\d{3}$/}
+  if(!['day','week','month','year'].includes(period)||
+    (date!==undefined&&(typeof date!=='string'||!pattern[period]?.test(date))))
+    return res.status(400).json({error:true})
+  res.json(await sales(db,req.user,period,null,date))
+
  })
  app.get('/orders',async(req,res)=>{
   const bar=req.user.role==='barista'
