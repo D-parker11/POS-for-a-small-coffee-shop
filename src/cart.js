@@ -8,11 +8,15 @@ export function unitPrice(item,size){
 }
 
 export const shotKhr=item=>item.shot_khr??2000
-export const shotOptions=[0,1,2,3,4]
+export function parseShots(text){
+  const digits=text.trim().replace(/[០-៩]/g,d=>String(d.charCodeAt(0)-0x17e0))
+  if(!digits) return 0
+  return /^\d{1,2}$/.test(digits)?Number(digits):null
+}
 export const shotCount=item=>item.shots??Number(!!item.extraShot)
 export const isCoffee=item=>item.category_id===1||item.category_id===2
 export function drinkPrice(item,size,shots=0){
-  if(!shotOptions.includes(shots)) throw new RangeError('Invalid extra shot count')
+  if(!Number.isInteger(shots)||shots<0||shots>99) throw new RangeError('Invalid extra shot count')
   return unitPrice(item,size)+(isCoffee(item)?shots*shotKhr(item):0)
 }
 

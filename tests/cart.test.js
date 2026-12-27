@@ -39,3 +39,10 @@ test('shot count and price changes keep distinct per-cup totals',()=>{
  assert.deepEqual(Object.values(cart).map(i=>i.unit),[8000,10000,12000,14000,16000,18000])
  assert.throws(()=>addItem(cart,latte,'S',50,-1),RangeError)
 })
+
+import {parseShots} from '../src/cart.js'
+test('cashier can enter English or Khmer counts, blank means zero',()=>{
+ assert.deepEqual(['','0','៣','12','៩៩','-1','1.5','100','1e1'].map(parseShots),[0,0,3,12,99,null,null,null,null])
+ const [line]=Object.values(addItem({},{id:3,category_id:2,price_khr:8000,shot_khr:2500},'S',50,parseShots('៥')))
+ assert.equal(line.unit,20500)
+})

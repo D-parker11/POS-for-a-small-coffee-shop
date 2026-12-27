@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react'
-import {sizes,sugarLevels,unitPrice,drinkPrice,isCoffee,shotKhr,shotOptions} from './cart.js'
+import {sizes,sugarLevels,unitPrice,drinkPrice,isCoffee,shotKhr,parseShots} from './cart.js'
 
 export const money=n=>n.toLocaleString('en-US')+' ៛'
 export function Photo({id,photo}){
@@ -11,8 +11,9 @@ export function Drink({item,t,close,add}){
  const ref=useRef(null)
  const [size,setSize]=useState('S')
  const [sugar,setSugar]=useState(100)
- const [shot,setShot]=useState(0)
- const price=drinkPrice(item,size,shot)
+ const [text,setText]=useState('')
+ const shot=parseShots(text)
+ const price=shot===null?null:drinkPrice(item,size,shot)
  useEffect(()=>{ref.current.showModal()},[])
  return <dialog ref={ref} onCancel={close} aria-labelledby="drink-title">
   <div className="flex items-center gap-4">
@@ -30,17 +31,23 @@ export function Drink({item,t,close,add}){
    <div className="flex gap-1">{sugarLevels.map(n=>
     <button key={n} className="option" aria-pressed={sugar===n} onClick={()=>setSugar(n)}>{n}%</button>)}</div>
   </fieldset>
-  {isCoffee(item)&&<fieldset>
-   <legend>{t('Extra espresso shots','បន្ថែមអេស្ព្រេសូ')}</legend>
-   <div className="flex gap-1">{shotOptions.map(n=>
-    <button key={n} className="option" aria-pressed={shot===n} onClick={()=>setShot(n)}>{n}</button>)}</div>
-   <div className="mt-2 flex justify-between text-sm" aria-live="polite">
-    <span>{shot} × {money(shotKhr(item))}</span>
-    <strong>+{money(shot*shotKhr(item))}</strong>
-   </div>
-  </fieldset>}
-  <button className="mt-6 w-full rounded-xl bg-emerald-900 text-white p-3" onClick={()=>add(item,size,sugar,shot)}>
-   {t('Add to order','បន្ថែម')} · {money(price)} <small>${(price/item.rate).toFixed(2)}</small>
-  </button>
+  <form onSubmit={e=>{e.preventDefault();if(shot!==null)add(item,size,sugar,shot)}}>
+   {isCoffee(item)&&<div className="mt-5">
+    <label className="font-bold block mb-2" htmlFor="espresso-count">{t('Extra espresso shots','បន្ថែមអេស្ព្រេសូ')}</label>
+    <div className="flex gap-3 items-center">
+     <input id="espresso-count" type="text" inputMode="numeric" autoComplete="off" placeholder="0"
+      className="w-20 text-center rounded-xl border border-stone-400 p-3 text-lg focus:outline-emerald-800"
+      value={text} onChange={e=>setText(e.target.value)} onFocus={e=>e.target.select()}
+      aria-invalid={shot===null} aria-describedby="espresso-price"/>
+     <div id="espresso-price" aria-live="polite" className="flex-1">
+      {shot===null?t('Enter a whole number from 0 to 99.','សូមបញ្ចូលចំនួនគត់ពី ០ ដល់ ៩៩។'):
+       <div className="flex flex-wrap justify-between gap-1"><span>× {money(shotKhr(item))}</span><strong>+{money(shot*shotKhr(item))}</strong></div>}
+     </div>
+    </div>
+   </div>}
+   <button type="submit" disabled={shot===null} className="mt-6 w-full rounded-xl bg-emerald-900 text-white p-3 disabled:opacity-50">
+    {t('Add to order','បន្ថែម')}{price!==null&&<> · {money(price)} <small>${(price/item.rate).toFixed(2)}</small></>}
+   </button>
+  </form>
  </dialog>
 }
