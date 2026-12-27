@@ -3,7 +3,14 @@ export function products(app,db){
   app.get('/products',async(req,res)=>{
     const categories=(await db.query('SELECT * FROM categories WHERE shop_id=1 ORDER BY id')).rows
     const items=(await db.query('SELECT p.* FROM products p JOIN categories c ON c.id=p.category_id WHERE c.shop_id=1 ORDER BY p.id')).rows
-    res.json({categories,items})
+    const {shot_khr}=(await db.query('SELECT shot_khr FROM shops WHERE id=1')).rows[0]
+    res.json({categories,items,shot_khr})
+  })
+  app.post('/products/shot-price',async(req,res)=>{
+    const price=req.body?.shot_khr
+    if(!Number.isInteger(price)||price<0||price>2147483647) return res.status(400).json({error:true})
+    const result=await db.query('UPDATE shops SET shot_khr=$1 WHERE id=1 RETURNING shot_khr',[price])
+    res.json(result.rows[0])
   })
   app.post('/products',async(req,res)=>{
     const {id,name,kh,category_id,price_khr,medium_khr,large_khr,active,photo}=req.body??{}

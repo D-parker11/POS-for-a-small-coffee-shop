@@ -15,7 +15,7 @@ export async function openLocal(path){
   return db
 }
 export async function menu(db){
-  const {rows}=await db.query(`SELECT p.*, c.name AS category,c.kh AS category_kh,s.khr_per_usd AS rate
+  const {rows}=await db.query(`SELECT p.*, c.name AS category,c.kh AS category_kh,s.shot_khr,s.khr_per_usd AS rate
     FROM products p JOIN categories c ON p.category_id=c.id JOIN shops s ON c.shop_id=s.id
     WHERE s.id=$1 AND p.active ORDER BY p.id`,[1])
   return rows

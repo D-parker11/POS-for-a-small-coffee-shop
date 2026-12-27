@@ -30,6 +30,12 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  const cashier=await request('login',cash)
  await request('menu',undefined,cashier.cookie)
  await request('staff',undefined,cashier.cookie,403)
+ const pricePath='products/shot-price'
+ assert.equal((await request('products',undefined,admin)).data.shot_khr,2000)
+ await request(pricePath,{shot_khr:2500},cashier.cookie,403)
+ await request(pricePath,{shot_khr:-1},admin,400)
+ await request(pricePath,{shot_khr:2500},admin)
+ assert.equal((await request('menu',undefined,cashier.cookie)).data[0].shot_khr,2500)
  const drink={name:'Test',kh:'តែ',category_id:3,price_khr:5000,medium_khr:6700,large_khr:9800,active:true,photo:null}
  await request('products',drink,cashier.cookie,403)
  await request('products',{...drink,medium_khr:-1},admin,400)

@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react'
-import {sizes,sugarLevels,unitPrice,drinkPrice,isCoffee,shotKhr} from './cart.js'
+import {sizes,sugarLevels,unitPrice,drinkPrice,isCoffee,shotKhr,shotOptions} from './cart.js'
 
 export const money=n=>n.toLocaleString('en-US')+' ៛'
 export function Photo({id,photo}){
@@ -11,7 +11,7 @@ export function Drink({item,t,close,add}){
  const ref=useRef(null)
  const [size,setSize]=useState('S')
  const [sugar,setSugar]=useState(100)
- const [shot,setShot]=useState(false)
+ const [shot,setShot]=useState(0)
  const price=drinkPrice(item,size,shot)
  useEffect(()=>{ref.current.showModal()},[])
  return <dialog ref={ref} onCancel={close} aria-labelledby="drink-title">
@@ -30,11 +30,15 @@ export function Drink({item,t,close,add}){
    <div className="flex gap-1">{sugarLevels.map(n=>
     <button key={n} className="option" aria-pressed={sugar===n} onClick={()=>setSugar(n)}>{n}%</button>)}</div>
   </fieldset>
-  {isCoffee(item)&&<label className="flex items-center gap-3 mt-5 rounded-xl bg-stone-100 p-3 cursor-pointer">
-   <input type="checkbox" className="size-5 accent-emerald-900" checked={shot} onChange={e=>setShot(e.target.checked)}/>
-   <span>{t('Extra espresso shot','បន្ថែមអេស្ព្រេសូ ១ ស្ហត')}</span>
-   <strong className="ml-auto whitespace-nowrap">+{money(shotKhr)}</strong>
-  </label>}
+  {isCoffee(item)&&<fieldset>
+   <legend>{t('Extra espresso shots','បន្ថែមអេស្ព្រេសូ')}</legend>
+   <div className="flex gap-1">{shotOptions.map(n=>
+    <button key={n} className="option" aria-pressed={shot===n} onClick={()=>setShot(n)}>{n}</button>)}</div>
+   <div className="mt-2 flex justify-between text-sm" aria-live="polite">
+    <span>{shot} × {money(shotKhr(item))}</span>
+    <strong>+{money(shot*shotKhr(item))}</strong>
+   </div>
+  </fieldset>}
   <button className="mt-6 w-full rounded-xl bg-emerald-900 text-white p-3" onClick={()=>add(item,size,sugar,shot)}>
    {t('Add to order','បន្ថែម')} · {money(price)} <small>${(price/item.rate).toFixed(2)}</small>
   </button>

@@ -59,6 +59,27 @@ function Editor({item,t,categories,save,cancel}){
  </form>
 }
 
+function ShotPrice({value,api,t,onSave}){
+ const [busy,wait]=useState(false),[error,fail]=useState(false)
+ async function submit(e){
+  e.preventDefault()
+  const shot_khr=Number(new FormData(e.currentTarget).get('price'))
+  wait(true);fail(false)
+  try{onSave(await api('products/shot-price',{shot_khr}))}
+  catch{fail(true)}
+  finally{wait(false)}
+ }
+ return <form onSubmit={submit} className="bg-emerald-50 rounded-xl p-4 mb-4">
+  <label className="font-bold" htmlFor="shot-price">{t('Price per extra espresso shot (៛)','តម្លៃអេស្ព្រេសូបន្ថែមក្នុងមួយស្ហត (៛)')}</label>
+  <div className="flex gap-3 my-2">
+   <input className="rounded-xl bg-white p-3 min-w-0 flex-1" id="shot-price" name="price" type="number" inputMode="numeric" required min="0" max="2147483647" defaultValue={value}/>
+   <button disabled={busy} className="bg-emerald-900 text-white px-4 rounded-xl">{t('Save price','រក្សាទុកតម្លៃ')}</button>
+  </div>
+  <small>{t('Applies to new hot and iced coffees. Existing cart items keep their price.','អនុវត្តចំពោះកាហ្វេក្តៅ និងកាហ្វេទឹកកកថ្មី។ ទំនិញក្នុងកន្ត្រករក្សាតម្លៃដើម។')}</small>
+  {error&&<p role="alert">{t('Price not saved. Try again.','មិនអាចរក្សាទុកតម្លៃបានទេ។')}</p>}
+ </form>
+}
+
 export default function Products({api,t}){
  const [data,set]=useState(null),[item,edit]=useState(null),[notice,status]=useState('')
  useEffect(()=>{api('products').then(set).catch(()=>set(false))},[])
@@ -76,6 +97,10 @@ export default function Products({api,t}){
  return <section className="max-w-3xl mx-auto">
  <div className="flex justify-between items-center mb-4"><h1 className="text-2xl font-bold">{t('Products','ផលិតផល')}</h1>
  <button className="rounded-xl px-4 bg-emerald-900 text-white" onClick={()=>open({active:true,photo:null,category_id:1})}>{t('+ Add product','+ បន្ថែមផលិតផល')}</button></div>
+ <ShotPrice value={data.shot_khr} api={api} t={t} onSave={result=>{
+  set(current=>({...current,...result}))
+  status(t('Shot price saved','បានរក្សាទុកតម្លៃ')+' · '+money(result.shot_khr))
+ }}/>
  <p role="status">{notice}</p>
  {data.items.map(i=><button key={i.id} onClick={()=>open(i)} className="flex w-full items-center text-left gap-4 bg-white rounded-xl my-2 p-3">
  <span className="w-16 shrink-0 rounded-lg overflow-hidden"><Photo id={i.id} photo={i.photo}/></span>

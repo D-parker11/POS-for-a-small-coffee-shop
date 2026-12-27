@@ -7,19 +7,23 @@ export function unitPrice(item,size){
   return item.price_khr
 }
 
-export const shotKhr=2000
+export const shotKhr=item=>item.shot_khr??2000
+export const shotOptions=[0,1,2,3,4]
+export const shotCount=item=>item.shots??Number(!!item.extraShot)
 export const isCoffee=item=>item.category_id===1||item.category_id===2
-export function drinkPrice(item,size,shot){
-  return unitPrice(item,size)+(shot&&isCoffee(item)?shotKhr:0)
+export function drinkPrice(item,size,shots=0){
+  if(!shotOptions.includes(shots)) throw new RangeError('Invalid extra shot count')
+  return unitPrice(item,size)+(isCoffee(item)?shots*shotKhr(item):0)
 }
 
-export function addItem(cart,item,size=null,sugar=null,shot=false){
-  const extraShot=isCoffee(item)&&shot
-  const unit=drinkPrice(item,size,extraShot)
-  const base=[item.id,size,sugar].join(':')+(extraShot?':shot':'')
-  const key=cart[base]&&cart[base].unit!==unit?base+':'+unit:base
+export function addItem(cart,item,size=null,sugar=null,shots=0){
+  if(!isCoffee(item)) shots=0
+  const unit=drinkPrice(item,size,shots)
+  const base=[item.id,size,sugar].join(':')
+  const key=shots?[base,shots,shotKhr(item),unit].join(':'):
+    cart[base]&&cart[base].unit!==unit?base+':'+unit:base
   const {photo,...details}=item
-  return {...cart,[key]:{...details,key,size,sugar,extraShot,unit,qty:(cart[key]?.qty??0)+1}}
+  return {...cart,[key]:{...details,key,size,sugar,shots,unit,qty:(cart[key]?.qty??0)+1}}
 }
 export function changeQty(cart,key,delta){
   const next = {...cart}

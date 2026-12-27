@@ -22,11 +22,20 @@ test('custom prices do not overwrite earlier lines or copy photos to drafts',()=
 test('extra espresso is charged per coffee and kept separate from regular orders',()=>{
  const latte={id:3,category_id:2,price_khr:8000}
  let cart=addItem({},latte,'S',50)
- cart=addItem(cart,latte,'S',50,true)
- cart=addItem(cart,latte,'S',50,true)
- assert.deepEqual(Object.values(cart).map(i=>[i.extraShot,i.qty,i.unit]),[[false,1,8000],[true,2,10000]])
+ cart=addItem(cart,latte,'S',50,1)
+ cart=addItem(cart,latte,'S',50,1)
+ assert.deepEqual(Object.values(cart).map(i=>[i.shots,i.qty,i.unit]),[[0,1,8000],[1,2,10000]])
  for(const category_id of [1,3,4]){
-  const [line]=Object.values(addItem({},{...latte,category_id},'M',0,true))
+  const [line]=Object.values(addItem({},{...latte,category_id},'M',0,1))
   assert.equal(line.unit,category_id===1?11000:9000)
  }
+})
+
+test('shot count and price changes keep distinct per-cup totals',()=>{
+ const latte={id:3,category_id:2,price_khr:8000}
+ let cart={}
+ for(let n=0;n<=4;n++) cart=addItem(cart,latte,'S',50,n)
+ cart=addItem(cart,{...latte,shot_khr:2500},'S',50,4)
+ assert.deepEqual(Object.values(cart).map(i=>i.unit),[8000,10000,12000,14000,16000,18000])
+ assert.throws(()=>addItem(cart,latte,'S',50,-1),RangeError)
 })

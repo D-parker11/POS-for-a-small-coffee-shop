@@ -2,7 +2,7 @@ import React,{useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
 import {Drink,Photo,money} from './Drink.jsx'
-import {addItem,changeQty} from './cart.js'
+import {addItem,changeQty,shotCount,shotKhr} from './cart.js'
 import {readDraft,writeDraft} from './draft.js'
 import Access from './Access.jsx'
 function App({user,kh}){
@@ -39,7 +39,7 @@ function App({user,kh}){
  <aside className="bg-white rounded-3xl p-5 self-start"><h2 className="text-xl font-bold mb-5">{t('Practice order','ការបញ្ជាទិញសាកល្បង')}</h2>
  {!lines.length&&t('Tap a product to begin.','ចុចលើផលិតផលដើម្បីចាប់ផ្តើម')}
  {lines.map(i=><div key={i.key} className="border-b border-stone-200 py-2">{t(i.name,i.kh)}
- {i.size&&<small className="block text-emerald-800">{i.size} · {t("Sugar","ស្ករ")} {i.sugar}%{i.extraShot&&t(' · +1 espresso shot',' · បន្ថែមអេស្ព្រេសូ ១ ស្ហត')}</small>}
+ {i.size&&<small className="block text-emerald-800">{i.size} · {t("Sugar","ស្ករ")} {i.sugar}%{shotCount(i)>0&&<span className="block">{t('Extra shots','បន្ថែមអេស្ព្រេសូ')} · {shotCount(i)} × {money(shotKhr(i))} = +{money(shotCount(i)*shotKhr(i))} {t('per cup','ក្នុងមួយកែវ')}</span>}</small>}
  <div className="flex items-center justify-between"><button className="w-11" onClick={()=>change(i.key,-1)}>−</button>{i.qty}<button className="w-11" onClick={()=>change(i.key,1)}>+</button>{money(i.qty*i.unit)}</div></div>)}
  <div className="font-bold text-xl mt-6">{t('Total','សរុប')} · {money(total)}</div>
  {items.length>0&&<p>${(total/items[0].rate).toFixed(2)} · $1 = {money(items[0].rate)}</p>}
