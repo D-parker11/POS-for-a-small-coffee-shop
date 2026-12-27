@@ -1,3 +1,4 @@
+import Receipt from './Receipt.jsx'
 import Sales from './Sales.jsx'
 import React,{useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -28,7 +29,8 @@ function App({user,kh,api}){
  },[cart,draft,meta])
  const t=(en,km)=>kh?km:en
  useEffect(()=>{fetch('/api/menu').then(r=>{if(!r.ok)throw Error();return r.json()}).then(set).catch(()=>fail(true))},[])
- const orders=useOrders(api,t)
+ const [receipt,preview]=useState(null)
+ const orders=useOrders(api,t,preview)
  const categories=[...new Map(items.map(i=>[i.category_id,t(i.category,i.category_kh)]))]
  const [drink,select]=useState(null)
  const lines=Object.values(cart)
@@ -59,13 +61,14 @@ function App({user,kh,api}){
    },method,cash)
  }
  return <main lang={kh?'km':'en'}>
+ {receipt&&<Receipt id={receipt} api={api} t={t} close={()=>preview(null)}/>}
  <nav className="flex gap-2 mb-4 flex-wrap">
  <button className={open?'option':'primary flex-1'} onClick={()=>view(false)}>{t('Order','បញ្ជាទិញ')} · {money(total)}</button>
  <button className={open===true?'primary flex-1':'option'} onClick={()=>view(true)}>{t('Open orders','ការបញ្ជាទិញ')} ({orders.rows.length})</button>
  <button className={open==='sales'?'primary flex-1':'option'} onClick={()=>view('sales')}>{t('Sales','ការលក់')}</button>
  </nav>
  {orders.message&&<p role="status" className="mb-3 p-3 rounded-xl bg-amber-100">{orders.message}</p>}
- {open==='sales'?<Sales api={api} user={user} t={t}/>:open?<Tickets orders={orders} t={t} resume={resume}/>:<>
+ {open==='sales'?<Sales preview={preview} api={api} user={user} t={t}/>:open?<Tickets orders={orders} t={t} resume={resume}/>:<>
  {drink&&<Drink item={drink} t={t} close={()=>select(null)} add={add}/>}
  <div className="grid md:grid-cols-[1fr_350px] gap-6"><section>
  <h1 className="text-3xl font-bold mb-5">{t('Menu','ម៉ឺនុយ')}</h1>

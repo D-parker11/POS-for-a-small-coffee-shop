@@ -10,7 +10,7 @@ export function Details({i,t}){
  return <small className="block text-emerald-800 break-words">{[i.size,i.size&&t('Sugar ','ស្ករ ')+i.sugar+'%',iceNames(t)[i.ice],
  shotCount(i)>0&&t('Extra shots × ','ស្ហតបន្ថែម × ')+shotCount(i),i.note].filter(Boolean).join(' · ')}</small>
 }
-export function useOrders(api,t){
+export function useOrders(api,t,receipt){
  const [rows,list]=useState([]),[busy,wait]=useState(false),[message,say]=useState('')
  useEffect(()=>{
   let active=true
@@ -23,8 +23,9 @@ export function useOrders(api,t){
   if(busy)return
   wait(true)
   try{
-   const {daily_no,cash_details}=await api('orders',{...order,action,method,cash})
+   const {id,daily_no,cash_details}=await api('orders',{...order,action,method,cash})
    done?.()
+   if(action==='pay')receipt?.(id)
    say('#'+daily_no+' · '+({pay:t('Payment recorded','បានបង់ប្រាក់'),send:t('Sent to barista','បានផ្ញើទៅអ្នកឆុងកាហ្វេ'),hold:t('Held','បានរក្សាទុក')}[action]||t('Updated','បានកែប្រែ'))+(action==='pay'&&cash_details?' · '+t('Change','ប្រាក់អាប់')+' '+changeLabel(cash_details):''))
    api('orders').then(list).catch(()=>{})
   }catch(code){

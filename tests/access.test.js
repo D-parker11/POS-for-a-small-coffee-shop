@@ -57,6 +57,7 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await post(draft,403,b.cookie)
  const first=(await post(draft)).data
  await post(draft,409)
+ await request('receipts/'+first.id,undefined,cashier.cookie,404)
  assert.equal(Number((await open())[0].total),26000)
  await post({...draft,...first,version:1,action:'send'})
  await post({...draft,...first,version:1},409)
@@ -89,6 +90,20 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  const history=(await request('sales/day',undefined,cashier.cookie)).data.receipts
  assert.equal(history.find(r=>r.method==='cash').cash_details.changeRiel,4000)
  assert.equal(second.daily_no,2)
+ const receiptPath='receipts/'+second.id
+ await request(receiptPath,undefined,b.cookie,403)
+ const other=(await request('login',owner)).cookie
+ const paid=(await request(receiptPath,undefined,other)).data
+ assert.equal(paid.lines[0].shots,2)
+ assert.equal(paid.cash_details.changeRiel,4000)
+ assert.equal(paid.rate,4000)
+ assert.equal(paid.username,cash.username)
+ assert.equal((await request('receipts/'+first.id,undefined,cashier.cookie)).data.method,'qr')
+ await db.exec("UPDATE products SET price_khr=99000 WHERE id=3; UPDATE shops SET khr_per_usd=4100")
+ assert.deepEqual((await request(receiptPath,undefined,cashier.cookie)).data,paid)
+ await request('staff',{...cash,username:'other'},admin)
+ const peer=await request('login',{...cash,username:'other'})
+ await request(receiptPath,undefined,peer.cookie,404)
  await request('logout',{},b.cookie)
  assert.equal((await request('session',undefined,b.cookie)).data.user,null)
  const path='staff/'+cashier.data.user.id

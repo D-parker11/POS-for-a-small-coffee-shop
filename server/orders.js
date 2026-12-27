@@ -22,6 +22,20 @@ function snapshot(lines,items){
  return result
 }
 export function orders(app,db){
+ app.get('/receipts/:id',async(req,res)=>{
+  if(req.user.role==='barista')return res.status(403).json({error:true})
+  const id=Number(req.params.id)
+  if(!Number.isInteger(id)||id<1||id>2147483647)return res.status(400).json({error:true})
+  const {rows}=await db.query(`SELECT o.daily_no,o.business_day::text AS day,o.kind,o.label,
+    o.lines,o.total,o.rate,o.method,o.cash_details,s.username,h.name AS shop,
+    to_char(o.paid_at AT TIME ZONE 'Asia/Phnom_Penh','YYYY-MM-DD HH24:MI') AS paid
+   FROM orders o JOIN staff s ON s.id=o.paid_by JOIN shops h ON h.id=s.shop_id
+   WHERE h.id=1 AND o.id=$1 AND o.paid_at IS NOT NULL AND o.method IS NOT NULL
+    AND o.stage<>'cancelled' AND ($2::bigint IS NULL OR o.paid_by=$2)`,
+    [id,req.user.role==='owner'?null:req.user.id])
+  if(!rows.length)return res.status(404).json({error:true})
+  res.json(rows[0])
+ })
  app.get('/sales/:period',async(req,res)=>{
   if(req.user.role==='barista')return res.status(403).json({error:true})
   const {period}=req.params

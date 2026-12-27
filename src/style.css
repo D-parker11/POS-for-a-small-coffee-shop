@@ -14,3 +14,17 @@ legend{margin-bottom:10px;font-weight:bold}
 .primary{background:#064e3b;color:white;border-radius:12px;padding:10px 14px;font-weight:600}
 button:disabled{opacity:.5;cursor:default}
 dialog{max-height:92dvh;overflow:auto}
+.slip{margin:auto;max-width:100%;background:white;color:black;padding:3mm 4mm;font:10pt/1.55 Arial,"Noto Sans Khmer",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.slip hr{border:0;border-top:1px dashed black;margin:2mm 0}
+.slip small{display:block;color:black;font-size:9pt}
+.slip-row{display:flex;justify-content:space-between;gap:1mm}
+.slip-row span:last-child{text-align:right}
+.slip section,.slip footer,.slip header{break-inside:avoid}
+.slip section+section{margin-top:2mm}
+#receipt-print{display:none}
+@media print{
+ body:has(#receipt-print) #root,body:has(#receipt-print) dialog,body:has(#receipt-print) dialog::backdrop{display:none!important}
+ body:has(#receipt-print){background:white;margin:0}
+ #receipt-print{display:block}
+ #receipt-print .slip{margin:0}
+}

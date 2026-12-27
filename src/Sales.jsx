@@ -2,7 +2,7 @@ import {changeLabel} from './Cash.jsx'
 import React,{useEffect,useState} from 'react'
 import {money} from './Drink.jsx'
 
-export default function Sales({api,t,user}){
+export default function Sales({api,t,user,preview}){
  const current=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Phnom_Penh'}).format(new Date()).slice(0,7)
  const year=Number(current.slice(0,4))
  const [date,pick]=useState(current)
@@ -68,7 +68,8 @@ export default function Sales({api,t,user}){
  {r.cash_details&&<small className="block text-emerald-800">
  {t('Received','ទទួល')} {money(r.cash_details.riel)} + ${(r.cash_details.cents/100).toFixed(2)}
  {' · '}{t('Change','ប្រាក់អាប់')} {changeLabel(r.cash_details)}
- </small>}</div><strong>{money(r.total)}</strong></div>)}
+ </small>}</div><div className="text-right"><strong>{money(r.total)}</strong>
+ <button className="block ml-auto text-emerald-900 underline" onClick={()=>preview(r.id)}>{t('Receipt','បង្កាន់ដៃ')}</button></div></div>)}
  </article></>}</>}
  </section>
 }
