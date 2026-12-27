@@ -9,3 +9,5 @@ fieldset{margin-top:22px}
 legend{margin-bottom:10px;font-weight:bold}
 .option{flex:1;background:#f6f3ed;border-radius:12px;padding:8px 0;font-size:clamp(13px,4vw,16px)}
 .option[aria-pressed=true]{background:#d8efe4;box-shadow:inset 0 0 0 2px #065f46;color:#064e3b}
+.access input,.access select{display:block;width:100%;padding:12px;border:1px solid #c7d1ca;border-radius:12px;margin-top:5px;background:white}
+.access input[type=password]{letter-spacing:.4em}

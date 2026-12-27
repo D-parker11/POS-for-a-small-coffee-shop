@@ -1,9 +1,10 @@
+import {api} from './api.js'
 import express from 'express'
 import {createServer} from 'vite'
-import {connect,menu} from './db.js'
+import {connect} from './db.js'
 const db=await connect()
 const app=express()
-app.get('/api/menu',async(req,res)=>res.json(await menu(db)))
+app.use('/api',api(db))
 const vite=await createServer({server:{middlewareMode:true},appType:'spa'})
 app.use(vite.middlewares)
 const port=Number(process.env.PORT || 5181)

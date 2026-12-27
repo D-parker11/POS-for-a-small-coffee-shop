@@ -4,17 +4,18 @@ import './style.css'
 import {Drink,Photo,money} from './Drink.jsx'
 import {addItem,changeQty} from './cart.js'
 import {readDraft,writeDraft} from './draft.js'
-function App(){
- const [draft]=useState(()=>readDraft())
+import Access from './Access.jsx'
+function App({user,kh}){
+ const [draft]=useState(()=>readDraft(undefined,user.role==='owner'?'owner':user.id))
  const [saved,status]=useState(draft.ok)
 
- const [items,set]=useState([]),[err,fail]=useState(false),[kh,lang]=useState(false)
+ const [items,set]=useState([]),[err,fail]=useState(false)
  const [cat,filter]=useState(0),[cart,save]=useState(draft.cart)
  useEffect(()=>{
-   if(cart!==draft.cart) status(writeDraft(cart))
+   if(cart!==draft.cart) status(writeDraft(cart,undefined,user.role==='owner'?'owner':user.id))
  },[cart,draft])
  const t=(en,km)=>kh?km:en
- useEffect(()=>{fetch('/api/menu').then(r=>r.json()).then(set).catch(()=>fail(true))},[])
+ useEffect(()=>{fetch('/api/menu').then(r=>{if(!r.ok)throw Error();return r.json()}).then(set).catch(()=>fail(true))},[])
  const categories=[...new Map(items.map(i=>[i.category_id,t(i.category,i.category_kh)]))]
  const [drink,select]=useState(null)
  const lines=Object.values(cart)
@@ -24,10 +25,8 @@ function App(){
    save(c=>addItem(c,item,size,sugar))
    select(null)
  }
- return <main className="max-w-7xl mx-auto p-5 md:p-10" lang={kh?'km':'en'}>
+ return <main  lang={kh?'km':'en'}>
  {drink&&<Drink item={drink} t={t} close={()=>select(null)} add={add}/>}
- <header className="flex items-center justify-between mb-8"><strong className="text-2xl">CoffeePOS</strong>
- <button className="bg-white rounded-full px-5" onClick={()=>lang(!kh)}>{t('ភាសាខ្មែរ','English')}</button></header>
  <div className="grid md:grid-cols-[1fr_320px] gap-6"><section>
  <h1 className="text-3xl font-bold mb-5">{t('Menu','ម៉ឺនុយ')}</h1>
  <nav className="flex gap-2 flex-wrap mb-6">{[[0,t('All','ទាំងអស់')],...categories].map(([id,name])=>
@@ -41,7 +40,7 @@ function App(){
  {!lines.length&&t('Tap a product to begin.','ចុចលើផលិតផលដើម្បីចាប់ផ្តើម')}
  {lines.map(i=><div key={i.key} className="border-b border-stone-200 py-2">{t(i.name,i.kh)}
  {i.size&&<small className="block text-emerald-800">{i.size} · {t("Sugar","ស្ករ")} {i.sugar}%</small>}
- <div className="flex items-center justify-between"><button className="w-11" onClick={()=>change(i.key,-1)}>−</button>{i.qty}<button className="w-11" onClick={()=>change(i.key,1)}>+</button>{money(i.qty*i.price_khr)}</div></div>)}
+ <div className="flex items-center justify-between"><button className="w-11" onClick={()=>change(i.key,-1)}>−</button>{i.qty}<button className="w-11" onClick={()=>change(i.key,1)}>+</button>{money(i.qty*i.unit)}</div></div>)}
  <div className="font-bold text-xl mt-6">{t('Total','សរុប')} · {money(total)}</div>
  {items.length>0&&<p>${(total/items[0].rate).toFixed(2)} · $1 = {money(items[0].rate)}</p>}
  <button onClick={()=>save({})} className="my-4 w-full rounded-xl bg-emerald-900 text-white">{t('Clear order','លុបការបញ្ជាទិញ')}</button>
@@ -50,4 +49,4 @@ function App(){
  :lines.length?t('Practice cart saved in this browser.','បានរក្សាទុកការបញ្ជាទិញសាកល្បងក្នុងកម្មវិធីរុករកនេះ។')
  :t('Practice only · No payment taken','សាកល្បងប៉ុណ្ណោះ · មិនទាន់បង់ប្រាក់')}</small></aside></div></main>
 }
-createRoot(document.getElementById('root')).render(<App/>)
+createRoot(document.getElementById('root')).render(<Access Menu={App}/>)

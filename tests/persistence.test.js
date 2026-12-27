@@ -37,3 +37,15 @@ test('restore different drink options, clear and handle unavailable storage',()=
   assert.equal(readDraft(store).ok,false)
   assert.equal(writeDraft(cart,{}),false)
 })
+
+test('the owner retains the original practice cart and cashiers have separate drafts',()=>{
+  const data=new Map()
+  const store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}
+  const cart=addItem({},{id:1,name:'Espresso',kh:'អេស្ព្រេសូ',price_khr:5000},'L',0)
+  data.set('coffee-pos:practice:v1',JSON.stringify(cart))
+  assert.deepEqual(readDraft(store,'owner').cart,cart)
+  assert.deepEqual(readDraft(store,2).cart,{})
+  writeDraft(cart,store,2)
+  writeDraft({},store,2)
+  assert.deepEqual(readDraft(store,'owner').cart,cart)
+})

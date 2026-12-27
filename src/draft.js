@@ -1,6 +1,7 @@
-const key='coffee-pos:practice:v1'
+const prefix='coffee-pos:practice:v1'
 
-export function readDraft(storage){
+export function readDraft(storage,id){
+  const key=id==="owner"?prefix:prefix+":"+id
   try{
     const cart=JSON.parse((storage??window.localStorage).getItem(key)??'{}')
     if(!cart || typeof cart!=='object' || Array.isArray(cart)) throw Error()
@@ -15,7 +16,8 @@ export function readDraft(storage){
   }
 }
 
-export function writeDraft(cart,storage){
+export function writeDraft(cart,storage,id){
+  const key=id==="owner"?prefix:prefix+":"+id
   try{
     const store=storage??window.localStorage
     if(Object.keys(cart).length) store.setItem(key,JSON.stringify(cart))
