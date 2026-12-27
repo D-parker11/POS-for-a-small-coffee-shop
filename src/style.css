@@ -28,3 +28,23 @@ dialog{max-height:92dvh;overflow:auto}
  #receipt-print{display:block}
  #receipt-print .slip{margin:0}
 }
+.notices{position:fixed;z-index:1000;top:16px;right:16px;width:min(390px,calc(100vw - 32px));display:grid;gap:10px;pointer-events:none}
+.notice{pointer-events:auto;display:flex;align-items:center;gap:12px;background:#064e3b;color:white;border-radius:16px;padding:6px 6px 6px 16px;box-shadow:0 6px 28px #132d2330}
+.notice span{flex:1;overflow-wrap:anywhere}
+.notice button{width:44px;font-size:22px}
+.notice b,.notice-mark{display:grid;place-items:center;border-radius:50%;background:#ffffff25;width:28px;height:28px}
+.notice.problem,.primary.danger{background:#992f25}
+.notice-mark{width:42px;height:42px;font-weight:bold;font-size:22px}
+.notice-mark.warning{background:#ffedd5;color:#92400e}
+.notice-mark.info{background:#d1fae5;color:#065f46}
+.question::backdrop{background:#10251fad;backdrop-filter:blur(3px)}
+.progress-label{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.progress-label span{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
+p[role=alert]{padding:12px 14px;background:#fff1ee;color:#962e22;border-left:4px solid #c34535;border-radius:8px}
+@media(prefers-reduced-motion:no-preference){
+ .notice,.question[open]{animation:appear .17s ease-out}
+ .progress-label span{animation:spin .85s linear infinite}
+ @keyframes appear{from{opacity:0;transform:translateY(-6px)}}
+}
+.order-progress{position:fixed;z-index:900;bottom:24px;left:50%;transform:translateX(-50%);background:#153e56;color:white;box-shadow:0 5px 20px #14283226;padding:12px 20px;border-radius:16px}
+@keyframes spin{to{transform:rotate(360deg)}}

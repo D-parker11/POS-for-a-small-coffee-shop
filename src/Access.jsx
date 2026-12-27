@@ -1,3 +1,4 @@
+import {useFeedback,Loading} from './Feedback.jsx'
 import Settings from './Settings.jsx'
 import {Barista} from './Orders.jsx'
 import Products from './Products.jsx'
@@ -10,12 +11,16 @@ async function api(path,body){
 }
 function Form({mode,t,done}){
  const [error,set]=useState(null),[busy,wait]=useState(false)
+ const {success}=useFeedback()
  const staff=mode==='staff', setup=mode==='setup'
  const title=staff?t('Add employee','បន្ថែមបុគ្គលិក'):setup?t('Create owner account','បង្កើតគណនីម្ចាស់ហាង'):t('Staff sign in','ចូលប្រើប្រាស់')
  async function submit(e){
   e.preventDefault()
+  if(busy)return
   const form=e.currentTarget
   const data=Object.fromEntries(new FormData(form))
+  if(!/^[-.\p{L}\p{M}\d_]{2,32}$/u.test(data.username))return set(t('Use 2–32 letters, numbers, dots, hyphens or underscores. No spaces.','ប្រើអក្សរ លេខ ឬ . - _ ចំនួនពី ២ ដល់ ៣២ តួ ដោយគ្មានដកឃ្លា។'))
+  if(!/^[0-9]{6}$/.test(data.pin))return set(t('Enter a six-digit PIN using 0–9.','សូមបញ្ចូល PIN ៦ ខ្ទង់ពី 0 ដល់ 9។'))
   if(setup&&data.confirm!==data.pin) return set(t('PINs do not match','លេខ PIN មិនដូចគ្នា'))
   delete data.confirm
   wait(true)
@@ -24,6 +29,7 @@ function Form({mode,t,done}){
    const result=await api(mode,data)
    form.reset()
    done(result)
+   success(staff?t('Employee added','បានបន្ថែមបុគ្គលិក')+' · '+data.username:setup?t('Owner account created','បានបង្កើតគណនីម្ចាស់ហាង'):t('Signed in','បានចូលប្រើប្រាស់'))
   }catch(code){
    set(code===429?t('Try again in one minute.','សូមព្យាយាមម្ដងទៀតក្នុងមួយនាទី។'):
     code===409?t('Account already exists.','មានគណនីនេះរួចហើយ។'):
@@ -31,7 +37,7 @@ function Form({mode,t,done}){
     t('Could not save. Check your connection and username.','សូមពិនិត្យការតភ្ជាប់ និងឈ្មោះ។'))
   }finally{wait(false)}
  }
- return <form className="access grid gap-4" onSubmit={submit}>
+ return <form noValidate className="access grid gap-4" onSubmit={submit}>
  <h1 className="text-2xl font-bold">{title}</h1>
  {setup&&<p>{t('Choose a private PIN for this shop. Keep it somewhere safe.','សូមជ្រើសរើសលេខ PIN សម្ងាត់សម្រាប់ហាងនេះ។')}</p>}
  <label>{t('Username','ឈ្មោះអ្នកប្រើ')}<input name="username" autoComplete={staff?'off':'username'} required minLength={2} maxLength={32} placeholder={t('2–32 characters, no spaces','២–៣២ តួអក្សរ គ្មានដកឃ្លា')}/></label>
@@ -39,12 +45,13 @@ function Form({mode,t,done}){
  {(setup?['pin','confirm']:['pin']).map(name=><label key={name}>{name==='pin'?t('6-digit PIN','លេខ PIN ៦ ខ្ទង់'):t('Confirm PIN','បញ្ជាក់លេខ PIN')}
  <input name={name} required type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete={mode==='login'?'current-password':'new-password'}/></label>)}
  {error&&<p role="alert" className="text-red-700">{error}</p>}
- <button disabled={busy} className="bg-emerald-900 text-white rounded-xl">{busy?'…':title}</button>
+ <button disabled={busy} className="bg-emerald-900 text-white rounded-xl">{busy?<Loading>{mode==='login'?t('Signing in…','កំពុងចូល…'):t('Creating account…','កំពុងបង្កើតគណនី…')}</Loading>:title}</button>
  </form>
 }
 function Staff({t}){
  const [rows,list]=useState([]),[error,fail]=useState(false)
- const [edit,choose]=useState(null),[busy,wait]=useState(false),[saved,notice]=useState('')
+ const [edit,choose]=useState(null),[busy,wait]=useState(false)
+ const {ask,success:notice}=useFeedback()
  const roles={
   owner:[t('Owner','ម្ចាស់ហាង'),t('Use the POS, manage products and prices, manage employees and assign roles.','ប្រើ POS គ្រប់គ្រងផលិតផល តម្លៃ បុគ្គលិក និងតួនាទី។')],
   cashier:[t('Cashier','អ្នកគិតលុយ'),t('View the menu, customize drinks and manage orders and record payments. No staff or product settings.','មើលម៉ឺនុយ ជ្រើសរើសជម្រើសភេសជ្ជៈ និងគ្រប់គ្រងការបញ្ជាទិញ។')],
@@ -53,7 +60,12 @@ function Staff({t}){
  const load=()=>api('staff').then(list).catch(()=>fail(true))
  useEffect(()=>{load()},[])
  async function update(row,patch){
-  wait(true);fail(false);notice('')
+  const action=patch.role?t('Change role','ប្តូរតួនាទី'):patch.active?t('Enable account','បើកគណនី'):t('Disable account','បិទគណនី')
+  if(busy||!await ask({title:action+' · '+row.username+'?',
+   body:(patch.role?roles[row.role][0]+' → '+roles[patch.role][0]+'\n'+roles[patch.role][1]+'\n':'')+
+    (patch.active?t('This employee can sign in again.','បុគ្គលិកអាចចូលវិញបាន។'):t('This signs the employee out on every device.','បុគ្គលិកនឹងចាកចេញពីគ្រប់ឧបករណ៍។')),
+   accept:action,cancel:t('Go back','ត្រឡប់'),danger:patch.active===false}))return
+  wait(true);fail(false)
   try{
    await api('staff/'+row.id,patch)
    choose(null)
@@ -70,12 +82,12 @@ function Staff({t}){
  </section></div>
  <div><h2 className="text-xl font-bold">{t('Staff accounts','គណនីបុគ្គលិក')}</h2>
  {error&&<p role="alert">{t('Refresh and sign in again.','សូមចូលម្តងទៀត។')}</p>}
- <p role="status">{saved}</p>
+ {busy&&<Loading>{t('Updating account…','កំពុងកែប្រែគណនី…')}</Loading>}
  {rows.map(r=><div key={r.id} className="border-b border-stone-300 py-3">
  <div className="flex flex-wrap gap-3 items-center">
  <div className="break-all mr-auto"><strong>{r.username}</strong><br/>{roles[r.role][0]} {!r.active&&t('· Disabled','· បានបិទ')}</div>
  {r.role!=='owner'&&<>
- <button disabled={busy} className="rounded-xl px-3 bg-white" onClick={()=>{notice('');choose(r)}}>{t('Change role','ប្តូរតួនាទី')}</button>
+ <button disabled={busy} className="rounded-xl px-3 bg-white" onClick={()=>{choose(r)}}>{t('Change role','ប្តូរតួនាទី')}</button>
  <button disabled={busy} className="px-2" onClick={()=>update(r,{active:!r.active})}>{r.active?t('Disable','បិទ'):t('Enable','បើក')}</button></>}
  </div>
  {edit?.id===r.id&&<div className="access mt-3 bg-white rounded-xl p-4">
@@ -91,6 +103,19 @@ function Staff({t}){
 export default function Access({Menu}){
  const [session,set]=useState(null),[kh,lang]=useState(false),[staff,show]=useState(false)
  const t=(en,km)=>kh?km:en
+ const {error,success}=useFeedback()
+ const [offline,disconnected]=useState(false)
+ const [leaving,lock]=useState(false)
+ async function logout(){
+  if(leaving)return
+  lock(true)
+  try{
+   await api('logout',{})
+   set({});show(false);error(null)
+   success(t('Signed out','បានចាកចេញ'))
+  }catch{error(t('Sign out failed. Please retry.','ចាកចេញមិនបាន។ សូមព្យាយាមម្តងទៀត។'))}
+  finally{lock(false)}
+ }
  const user=session?.user
  const [brand,branding]=useState(null)
  useEffect(()=>{
@@ -101,8 +126,8 @@ export default function Access({Menu}){
  useEffect(()=>{
   let alive=true
   const check=()=>api('session').then(data=>{
-   if(alive){set(data);if(!data.user)show(false)}
-  }).catch(()=>{if(alive)set({error:true})})
+   if(alive){disconnected(false);set(data);if(!data.user)show(false)}
+  }).catch(()=>{if(alive){disconnected(true);set(current=>current?.user?current:{error:true})}})
   check()
   const id=setInterval(check,30000)
   window.addEventListener('focus',check)
@@ -117,8 +142,9 @@ export default function Access({Menu}){
  {user?.role==='owner'&&<button onClick={()=>show(staff==='products'?false:'products')}>{staff==='products'?t('Menu','ម៉ឺនុយ'):t('Products','ផលិតផល')}</button>}
  {user?.role==='owner'&&<button onClick={()=>show(staff===true?false:true)}>{staff===true?t('Menu','ម៉ឺនុយ'):t('Employees','បុគ្គលិក')}</button>}
  <button className="bg-white rounded-full px-4" onClick={()=>lang(!kh)}>{t('ភាសាខ្មែរ','English')}</button>
- {user&&<button onClick={()=>api('logout',{}).then(()=>{set({});show(false)}).catch(()=>alert(t('Sign out failed. Retry.','សូមព្យាយាមម្តងទៀត។')))}>{t('Sign out','ចាកចេញ')}</button>}</header>
- {!session?'…':session.error?<button onClick={()=>location.reload()}>{t('Reconnect','ភ្ជាប់ឡើងវិញ')}</button>:
+ {user&&<button disabled={leaving} onClick={logout}>{t('Sign out','ចាកចេញ')}</button>}</header>
+ {offline&&<p role="alert">{t('Connection lost. Check the POS server. Unsaved changes may be lost if you refresh.','ដាច់ការតភ្ជាប់។ សូមពិនិត្យម៉ាស៊ីនមេ មុនពេលផ្ទុកទំព័រឡើងវិញ។')}</p>}
+ {!session?<Loading>{t('Connecting…','កំពុងភ្ជាប់…')}</Loading>:session.error?<button onClick={()=>location.reload()}>{t('Reconnect','ភ្ជាប់ឡើងវិញ')}</button>:
  !user?<section className="mx-auto max-w-md bg-white shadow-sm rounded-3xl overflow-hidden">
  <div className="h-36 bg-cover bg-center" style={{backgroundImage:'url(/menu/3.webp)'}}/>
  <div className="p-7"><Form key={String(session.setup)} mode={session.setup?'setup':'login'} t={t} done={set}/></div></section>:

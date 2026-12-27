@@ -1,3 +1,4 @@
+import {useFeedback,Loading} from './Feedback.jsx'
 import React,{useEffect,useState} from 'react'
 import {Photo,money} from './Drink.jsx'
 import {unitPrice} from './cart.js'
@@ -19,6 +20,7 @@ async function resize(file){
 function Editor({item,t,categories,save,cancel}){
  const [category,setCategory]=useState(item.category_id)
  const [photo,setPhoto]=useState(item.photo)
+ const {ask}=useFeedback()
  const [busy,wait]=useState(false),[error,fail]=useState('')
  async function upload(e){
   const file=e.target.files[0]
@@ -30,7 +32,13 @@ function Editor({item,t,categories,save,cancel}){
  }
  async function submit(e){
   e.preventDefault()
+  if(busy)return
   const fields=new FormData(e.currentTarget)
+  if(!fields.get('name').trim()||!fields.get('kh').trim())return fail(t('Enter both product names.','សូមបញ្ចូលឈ្មោះទាំងពីរ។'))
+  if(item.id&&!await ask({title:t('Update product?','កែប្រែផលិតផល?'),
+   body:fields.get('name')+' · '+['S','M','L'].filter(k=>fields.has(k)).map(k=>k+' '+money(Number(fields.get(k)))).join(' / ')+
+   (fields.has('active')?'':'\n'+t('This product will be hidden from the menu.','ផលិតផលនឹងត្រូវលាក់ពីម៉ឺនុយ។')),
+   danger:!fields.has('active'),accept:t('Save changes','រក្សាទុក'),cancel:t('Go back','ត្រឡប់')}))return
   wait(true);fail('')
   try{
    await save({id:item.id,category_id:category,photo,name:fields.get('name'),kh:fields.get('kh'),
@@ -55,15 +63,18 @@ function Editor({item,t,categories,save,cancel}){
  <label className="flex items-center gap-2"><input style={{width:20,height:20,margin:0}} type="checkbox" name="active" defaultChecked={item.active}/>{t('Available on menu','បង្ហាញលើម៉ឺនុយ')}</label>
  {error&&<p role="alert" className="text-red-700">{error}</p>}
  <div className="flex gap-4"><button type="button" disabled={busy} onClick={cancel}>{t('Cancel','បោះបង់')}</button>
- <button disabled={busy} className="flex-1 bg-emerald-900 text-white rounded-xl">{busy?'…':t('Save product','រក្សាទុកផលិតផល')}</button></div>
+ <button disabled={busy} className="flex-1 bg-emerald-900 text-white rounded-xl">{busy?<Loading>{t('Processing…','កំពុងដំណើរការ…')}</Loading>:t('Save product','រក្សាទុកផលិតផល')}</button></div>
  </form>
 }
 
 function ShotPrice({value,api,t,onSave}){
+ const {ask}=useFeedback()
  const [busy,wait]=useState(false),[error,fail]=useState(false)
  async function submit(e){
   e.preventDefault()
   const shot_khr=Number(new FormData(e.currentTarget).get('price'))
+  if(busy||!await ask({title:t('Change shot price?','ប្តូរតម្លៃស្ហត?'),body:money(value)+' → '+money(shot_khr),
+    accept:t('Save price','រក្សាទុកតម្លៃ'),cancel:t('Go back','ត្រឡប់')}))return
   wait(true);fail(false)
   try{onSave(await api('products/shot-price',{shot_khr}))}
   catch{fail(true)}
@@ -73,7 +84,7 @@ function ShotPrice({value,api,t,onSave}){
   <label className="font-bold" htmlFor="shot-price">{t('Price per extra espresso shot (៛)','តម្លៃអេស្ព្រេសូបន្ថែមក្នុងមួយស្ហត (៛)')}</label>
   <div className="flex gap-3 my-2">
    <input className="rounded-xl bg-white p-3 min-w-0 flex-1" id="shot-price" name="price" type="number" inputMode="numeric" required min="0" max="2147483647" defaultValue={value}/>
-   <button disabled={busy} className="bg-emerald-900 text-white px-4 rounded-xl">{t('Save price','រក្សាទុកតម្លៃ')}</button>
+   <button disabled={busy} className="bg-emerald-900 text-white px-4 rounded-xl">{busy?<Loading>{t('Saving…','កំពុងរក្សាទុក…')}</Loading>:t('Save price','រក្សាទុកតម្លៃ')}</button>
   </div>
   <small>{t('Applies to new hot and iced coffees. Existing cart items keep their price.','អនុវត្តចំពោះកាហ្វេក្តៅ និងកាហ្វេទឹកកកថ្មី។ ទំនិញក្នុងកន្ត្រករក្សាតម្លៃដើម។')}</small>
   {error&&<p role="alert">{t('Price not saved. Try again.','មិនអាចរក្សាទុកតម្លៃបានទេ។')}</p>}
@@ -81,16 +92,17 @@ function ShotPrice({value,api,t,onSave}){
 }
 
 export default function Products({api,t}){
- const [data,set]=useState(null),[item,edit]=useState(null),[notice,status]=useState('')
+ const [data,set]=useState(null),[item,edit]=useState(null)
+ const {success:status}=useFeedback()
  useEffect(()=>{api('products').then(set).catch(()=>set(false))},[])
- if(data===null)return <p>…</p>
+ if(data===null)return <Loading>{t('Loading products…','កំពុងទាញផលិតផល…')}</Loading>
  if(!data)return <p>{t('Reload to retry.','សូមផ្ទុកទំព័រឡើងវិញ។')}</p>
  async function save(product){
   const {id}=await api('products',product)
   const row={...product,id}
   const items=product.id?data.items.map(i=>i.id===id?row:i):[...data.items,row]
   set({...data,items});edit(null)
-  status(t('Saved','បានរក្សាទុក')+' · '+t(row.name,row.kh))
+  status((product.id?t('Product updated','បានកែប្រែផលិតផល'):t('Product added','បានបន្ថែមផលិតផល'))+' · '+t(row.name,row.kh))
  }
  function open(row){status('');edit(row);window.scrollTo(0,0)}
  if(item)return <Editor item={item} categories={data.categories} t={t} save={save} cancel={()=>edit(null)}/>
@@ -101,7 +113,7 @@ export default function Products({api,t}){
   set(current=>({...current,...result}))
   status(t('Shot price saved','បានរក្សាទុកតម្លៃ')+' · '+money(result.shot_khr))
  }}/>
- <p role="status">{notice}</p>
+
  {data.items.map(i=><button key={i.id} onClick={()=>open(i)} className="flex w-full items-center text-left gap-4 bg-white rounded-xl my-2 p-3">
  <span className="w-16 shrink-0 rounded-lg overflow-hidden"><Photo id={i.id} photo={i.photo}/></span>
  <span className="flex-1 break-words min-w-0"><strong>{t(i.name,i.kh)}</strong>

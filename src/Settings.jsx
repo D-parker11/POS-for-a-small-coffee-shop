@@ -1,3 +1,4 @@
+import {useFeedback,Loading} from './Feedback.jsx'
 import React,{useEffect,useState} from 'react'
 
 async function readLogo(file){
@@ -14,10 +15,11 @@ async function readLogo(file){
 }
 
 export default function Settings({api,t,onSave}){
+ const {ask,success}=useFeedback()
  const [shop,set]=useState(null),[busy,wait]=useState(false)
  const [visible,reveal]=useState(false),[notice,status]=useState('')
  useEffect(()=>{api('settings').then(set).catch(()=>set(false))},[api])
- if(shop===null)return <p>…</p>
+ if(shop===null)return <Loading>{t('Loading settings…','កំពុងទាញការកំណត់…')}</Loading>
  if(!shop)return <p role="alert">{t('Reload to try again.','សូមផ្ទុកម្ដងទៀត។')}</p>
  function change(values){
   status('')
@@ -37,13 +39,16 @@ export default function Settings({api,t,onSave}){
  }
  async function save(e){
   e.preventDefault()
-  wait(true)
+  if(busy||!await ask({title:t('Save shop settings?','រក្សាទុកការកំណត់ហាង?'),
+   body:shop.name+' · $1 = '+Number(shop.khr_per_usd).toLocaleString('en-US')+' ៛'+(shop.print_wifi?'\n'+t('Guest Wi-Fi details will appear on receipts and reprints.','ព័ត៌មាន Wi-Fi នឹងបង្ហាញលើបង្កាន់ដៃ។'):''),
+   accept:t('Save settings','រក្សាទុក'),cancel:t('Go back','ត្រឡប់')}))return
+  status('');wait(true)
   try{
    const saved=await api('settings',{...shop,khr_per_usd:Number(shop.khr_per_usd)})
    set(saved)
    reveal(false)
    onSave({name:saved.name,logo:saved.logo})
-   status(t('Shop settings saved.','បានរក្សាទុកការកំណត់ហាង។'))
+   success(t('Shop settings saved.','បានរក្សាទុកការកំណត់ហាង។'))
   }catch{status(t('Could not save. Check the fields and sign in again if needed.','រក្សាទុកមិនបាន។ សូមពិនិត្យទិន្នន័យ និងចូលម្ដងទៀត។'))}
   finally{wait(false)}
  }
@@ -78,7 +83,7 @@ export default function Settings({api,t,onSave}){
  </section></div>
  </fieldset>
  <div className="mt-5 flex items-center justify-end gap-4">
- <p role="status">{notice}</p>
- <button className="primary" disabled={busy||!shop.name.trim()||(shop.print_wifi&&!shop.wifi_password.trim())}>{t('Save settings','រក្សាទុកការកំណត់')}</button>
+ {notice&&<p role="alert">{notice}</p>}
+ <button className="primary" disabled={busy||!shop.name.trim()||(shop.print_wifi&&!shop.wifi_password.trim())}>{busy?<Loading>{t('Processing…','កំពុងដំណើរការ…')}</Loading>:t('Save settings','រក្សាទុកការកំណត់')}</button>
  </div></form>
 }

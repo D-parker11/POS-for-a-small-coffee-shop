@@ -1,3 +1,4 @@
+import {Loading,useFeedback} from './Feedback.jsx'
 import React,{useState,useRef,useEffect} from 'react'
 import {createPortal} from 'react-dom'
 import {Details} from './Orders.jsx'
@@ -56,6 +57,7 @@ export function Slip({r,t,width}){
 
 export default function Receipt({id,api,t,close}){
  const ref=useRef(null)
+ const {ok}=useFeedback()
  const [width,choose]=useState(()=>{
   try{return localStorage.getItem('receipt-width')==='58'?58:80}catch{return 80}
  })
@@ -76,7 +78,8 @@ export default function Receipt({id,api,t,close}){
    <h2 id="receipt-title" className="text-xl font-bold">{t('Receipt','បង្កាន់ដៃ')}</h2>
    <button className="w-12 text-2xl" aria-label={t('Close','បិទ')} onClick={close}>×</button>
   </div>
-  {data===null?'…':data===false?<p role="alert">{t('Payment saved. Reopen the receipt from Sales.','បានបង់ប្រាក់។ សូមបើកបង្កាន់ដៃពីការលក់។')}</p>:<>
+  {ok&&<p role="status" className="rounded-xl bg-emerald-100 p-3 mb-3">✓ {ok.text}</p>}
+  {data===null?<Loading>{t('Preparing receipt…','កំពុងរៀបចំបង្កាន់ដៃ…')}</Loading>:data===false?<p role="alert">{t('Payment saved. Reopen the receipt from Sales.','បានបង់ប្រាក់។ សូមបើកបង្កាន់ដៃពីការលក់។')}</p>:<>
    <div className="flex gap-2 mb-3">{[58,80].map(n=><button className="option" key={n} aria-pressed={width===n} onClick={()=>resize(n)}>{n} mm</button>)}</div>
    <Slip r={data} t={t} width={width}/>
    <p className="my-3 text-sm">{t('Match the paper width in the print dialog. Use 100% scale and turn off headers and footers.','ជ្រើសទំហំក្រដាសឱ្យត្រូវគ្នា ប្រើទំហំ 100% ហើយបិទក្បាល និងជើងទំព័រ។')}</p>

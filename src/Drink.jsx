@@ -15,6 +15,7 @@ export function Drink({item,t,close,add}){
  const [ice,setIce]=useState(item.ice||'')
  const [note,setNote]=useState(item.note||'')
  const [qty,setQty]=useState(item.qty||1)
+ const [problem,fail]=useState(null)
  const shot=parseShots(text)
  const price=shot===null?null:drinkPrice(item,size,shot)
  useEffect(()=>{ref.current.showModal()},[])
@@ -34,7 +35,7 @@ export function Drink({item,t,close,add}){
    <div className="flex gap-1">{sugarLevels.map(n=>
     <button key={n} className="option" aria-pressed={sugar===n} onClick={()=>setSugar(n)}>{n}%</button>)}</div>
   </fieldset>
-  <form onSubmit={e=>{e.preventDefault();if(shot!==null)add(item,size,sugar,shot,ice,note.trim(),Number(qty))}}>
+  <form onSubmit={e=>{e.preventDefault();if(shot!==null)fail(add(item,size,sugar,shot,ice,note.trim(),Number(qty)))}}>
    {isCoffee(item)&&<div className="mt-5">
     <label className="font-bold block mb-2" htmlFor="espresso-count">{t('Extra espresso shots','បន្ថែមអេស្ព្រេសូ')}</label>
     <div className="flex gap-3 items-center">
@@ -54,6 +55,7 @@ export function Drink({item,t,close,add}){
    <label>{t('Notes','កំណត់ចំណាំ')}<input maxLength={160} value={note} onChange={e=>setNote(e.target.value)}/></label>
    <label>{t('Quantity','ចំនួន')}<input required min="1" max="99" type="number" inputMode="numeric" value={qty} onChange={e=>setQty(e.target.value)}/></label>
    </div>
+   {problem&&<p role="alert">{problem}</p>}
    <button type="submit"  disabled={shot===null} className="mt-6 w-full rounded-xl bg-emerald-900 text-white p-3 disabled:opacity-50">
     {item.key?t('Update','កែប្រែ'):t('Add to order','បន្ថែម')}{price!==null&&<> · {money(price*qty)} <small>${(price*qty/item.rate).toFixed(2)}</small></>}
    </button>

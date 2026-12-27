@@ -1,3 +1,4 @@
+import {Loading} from './Feedback.jsx'
 import {changeLabel} from './Cash.jsx'
 import React,{useEffect,useState} from 'react'
 import {money} from './Drink.jsx'
@@ -33,7 +34,7 @@ export default function Sales({api,t,user,preview}){
  return <option key={key} value={key} disabled={key>current}>{new Date(2020,i,1).toLocaleString(t('en','km'),{month:'long'})}</option>
  })}</select>}
  </div>}
- {report===null?'…':!report?<p role="alert">{t('Could not load sales. Refresh to retry.','សូមផ្ទុកឡើងវិញ។')}</p>:<>
+ {report===null?<Loading>{t('Loading sales…','កំពុងទាញការលក់…')}</Loading>:!report?<p role="alert">{t('Could not load sales. Refresh to retry.','សូមផ្ទុកឡើងវិញ។')}</p>:<>
  {report.months?<article className="bg-white rounded-2xl overflow-hidden">
  <div className="bg-emerald-950 text-white p-5">
  <p>{report.start} – {report.today} · {t('Shop sales','ការលក់របស់ហាង')}</p>

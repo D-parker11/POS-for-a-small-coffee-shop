@@ -1,3 +1,4 @@
+import {useFeedback,Feedback} from './Feedback.jsx'
 import Receipt from './Receipt.jsx'
 import Sales from './Sales.jsx'
 import React,{useState,useEffect} from 'react'
@@ -7,9 +8,10 @@ import {Drink,Photo,money} from './Drink.jsx'
 import {addItem,changeQty,shotCount,shotKhr} from './cart.js'
 import {readDraft,writeDraft} from './draft.js'
 import Access from './Access.jsx'
-import {Details,Payment,Tickets,useOrders} from './Orders.jsx'
+import {OrderStatus,Details,Payment,Tickets,useOrders} from './Orders.jsx'
 function fresh(){return {token:crypto.randomUUID(),kind:'dine',label:''}}
 function App({user,kh,api}){
+ const {ask,success,error}=useFeedback()
  const storageKey='order-meta:'+user.id
  const [meta,update]=useState(()=>{
   try{return JSON.parse(localStorage.getItem(storageKey))||fresh()}catch{return fresh()}
@@ -44,9 +46,14 @@ function App({user,kh,api}){
    const line=Object.values(addItem({},product,size,sugar,shot))[0]
    const id=JSON.stringify([line.key,ice,note,line.unit])
    const count=(next[id]?.qty||0)+qty
-   if(count>99)return alert(t('Maximum 99 per line','អតិបរមា ៩៩'))
+   if(count>99){
+    const warning=t('Maximum 99 per line','អតិបរមា ៩៩')
+    if(!drink)error(warning)
+    return warning
+   }
    next[id]={...line,key:id,qty:count,ice,note}
    save(next);select(null)
+   if(key)success(t('Drink updated','បានកែប្រែភេសជ្ជៈ'))
  }
  function reset(){save({});update(fresh())}
  function resume(r){
@@ -54,7 +61,7 @@ function App({user,kh,api}){
    const {id,version,label,kind,token,daily_no,order_day,rate}=r
    update({id,version,label,kind,token,daily_no,order_day,rate})
    save(Object.fromEntries(r.lines.map(i=>[i.key,i])))
-   orders.say('');view(false)
+   orders.say('');view(false);success('#'+daily_no+' · '+t('Order resumed','បានបន្តការបញ្ជាទិញ'))
  }
  function submit(action,method,cash){
    orders.run({...meta,lines},action,()=>{
@@ -68,7 +75,7 @@ function App({user,kh,api}){
  <button className={open===true?'primary flex-1':'option'} onClick={()=>view(true)}>{t('Open orders','ការបញ្ជាទិញ')} ({orders.rows.length})</button>
  <button className={open==='sales'?'primary flex-1':'option'} onClick={()=>view('sales')}>{t('Sales','ការលក់')}</button>
  </nav>
- {orders.message&&<p role="status" className="mb-3 p-3 rounded-xl bg-amber-100">{orders.message}</p>}
+ <OrderStatus orders={orders} t={t}/>
  {open==='sales'?<Sales preview={preview} api={api} user={user} t={t}/>:open?<Tickets orders={orders} t={t} resume={resume}/>:<>
  {drink&&<Drink item={{...drink,rate:rate??drink.rate}} t={t} close={()=>select(null)} add={add}/>}
  <div className="grid md:grid-cols-[1fr_350px] gap-6"><section>
@@ -96,12 +103,15 @@ function App({user,kh,api}){
  <p>${(total/rate).toFixed(2)} · $1 = {money(rate)}</p>
  <div className="flex gap-2"><button className="option" onClick={()=>submit('hold')}>{t('Hold','ទុកសិន')}</button>
  <button className="option" onClick={()=>submit('send')}>{t('Send to barista','ផ្ញើទៅអ្នកឆុងកាហ្វេ')}</button></div>
- <Payment key={meta.token+':'+total+':'+rate} t={t} rate={rate} total={total} busy={orders.busy} confirm={(m,cash)=>submit('pay',m,cash)}/>
+ <Payment number={meta.daily_no} key={meta.token+':'+total+':'+rate} t={t} rate={rate} total={total} busy={orders.busy} confirm={(m,cash)=>submit('pay',m,cash)}/>
  </div>}
- {(lines.length>0||meta.id)&&<button className="w-full text-stone-600" onClick={()=>{if(window.confirm(t('Discard local changes?','លុបការកែប្រែ?')))reset()}}>{meta.id?t('Discard changes','បោះបង់ការកែប្រែ'):t('Clear order','លុបការបញ្ជាទិញ')}</button>}
+ {(lines.length>0||meta.id)&&<button className="w-full text-stone-600" onClick={async()=>{if(await ask({
+ title:meta.id?t('Discard changes?','បោះបង់ការកែប្រែ?'):t('Clear this order?','លុបការបញ្ជាទិញនេះ?'),
+ body:lines.reduce((n,i)=>n+i.qty,0)+t(' items · ',' មុខ · ')+money(total)+'\n'+(meta.id?t('The saved order will stay on hold.','ការបញ្ជាទិញដើមនៅតែរក្សាទុក។'):t('This removes all items from the cart.','ទំនិញទាំងអស់នឹងត្រូវលុបពីកន្ត្រក។')),
+ cancel:t('Keep order','រក្សាទុក'),accept:meta.id?t('Discard','បោះបង់'):t('Clear order','លុបការបញ្ជាទិញ'),danger:true})){reset();success(meta.id?t('Changes discarded','បានបោះបង់ការកែប្រែ'):t('Order cleared','បានលុបការបញ្ជាទិញ'))}}}>{meta.id?t('Discard changes','បោះបង់ការកែប្រែ'):t('Clear order','លុបការបញ្ជាទិញ')}</button>}
  {!saved&&<small role="alert">{t('Cart not saved locally','រក្សាទុកមិនបាន')}</small>}
  </fieldset></aside></div>
  {lines.length>0&&<button className="primary sticky bottom-2 w-full md:hidden" onClick={()=>document.getElementById('current-order').scrollIntoView()}>{t('View order','មើលការបញ្ជាទិញ')} · {money(total)}</button>}
  </>}</main>
 }
-createRoot(document.getElementById('root')).render(<Access Menu={App}/>)
+createRoot(document.getElementById('root')).render(<Feedback><Access Menu={App}/></Feedback>)
