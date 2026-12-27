@@ -1,0 +1,35 @@
+import React,{useState,useEffect} from 'react'
+import {createRoot} from 'react-dom/client'
+import './style.css'
+const money=n=>n.toLocaleString('en-US')+' ៛'
+function App(){
+ const [items,set]=useState([]),[err,fail]=useState(false),[kh,lang]=useState(false)
+ const [cat,filter]=useState(0),[cart,save]=useState({})
+ const t=(en,km)=>kh?km:en
+ useEffect(()=>{fetch('/api/menu').then(r=>r.json()).then(set).catch(()=>fail(true))},[])
+ const categories=[...new Map(items.map(i=>[i.category_id,t(i.category,i.category_kh)]))]
+ const lines=items.filter(i=>cart[i.id])
+ const total=lines.reduce((n,i)=>n+i.price_khr*cart[i.id],0)
+ const change=(id,n)=>save(c=>({...c,[id]:(c[id]||0)+n}))
+ return <main className="max-w-7xl mx-auto p-5 md:p-10" lang={kh?'km':'en'}>
+ <header className="flex items-center justify-between mb-8"><strong className="text-2xl">CoffeePOS</strong>
+ <button className="bg-white rounded-full px-5" onClick={()=>lang(!kh)}>{t('ភាសាខ្មែរ','English')}</button></header>
+ <div className="grid md:grid-cols-[1fr_320px] gap-6"><section>
+ <h1 className="text-3xl font-bold mb-5">{t('Menu','ម៉ឺនុយ')}</h1>
+ <nav className="flex gap-2 flex-wrap mb-6">{[[0,t('All','ទាំងអស់')],...categories].map(([id,name])=>
+ <button key={id} onClick={()=>filter(id)} className={'px-4 rounded-full '+(cat===id?'bg-emerald-900 text-white':'bg-white')}>{name}</button>)}</nav>
+ {err?t('Menu unavailable. Reload to retry.','មិនអាចបង្ហាញម៉ឺនុយបានទេ'):null}
+ <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">{items.filter(i=>!cat||i.category_id===cat).map(i=>
+ <button key={i.id} onClick={()=>change(i.id,1)} className="text-left p-4 rounded-2xl bg-white shadow-sm hover:ring-2 ring-emerald-700">
+ <span className="float-right text-xl">+</span><small className="text-amber-800">{t(i.category,i.category_kh)}</small>
+ <strong className="block mt-5 mb-2">{t(i.name,i.kh)}</strong>{money(i.price_khr)} <small>${(i.price_khr/i.rate).toFixed(2)}</small></button>)}</div></section>
+ <aside className="bg-white rounded-3xl p-5 self-start"><h2 className="text-xl font-bold mb-5">{t('Practice order','ការបញ្ជាទិញសាកល្បង')}</h2>
+ {!lines.length&&t('Tap a product to begin.','ចុចលើផលិតផលដើម្បីចាប់ផ្តើម')}
+ {lines.map(i=><div key={i.id} className="border-b border-stone-200 py-2">{t(i.name,i.kh)}
+ <div className="flex items-center justify-between"><button className="w-11" onClick={()=>change(i.id,-1)}>−</button>{cart[i.id]}<button className="w-11" onClick={()=>change(i.id,1)}>+</button>{money(cart[i.id]*i.price_khr)}</div></div>)}
+ <div className="font-bold text-xl mt-6">{t('Total','សរុប')} · {money(total)}</div>
+ {items.length>0&&<p>${(total/items[0].rate).toFixed(2)} · $1 = {money(items[0].rate)}</p>}
+ <button onClick={()=>save({})} className="my-4 w-full rounded-xl bg-emerald-900 text-white">{t('Clear order','លុបការបញ្ជាទិញ')}</button>
+ <small>{t('Demo only. Refreshing clears the cart.','សាកល្បងប៉ុណ្ណោះ។ ការផ្ទុកទំព័រឡើងវិញនឹងលុបការបញ្ជាទិញ។')}</small></aside></div></main>
+}
+createRoot(document.getElementById('root')).render(<App/>)

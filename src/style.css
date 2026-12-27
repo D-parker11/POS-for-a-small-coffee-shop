@@ -1,0 +1,4 @@
+@import "tailwindcss";
+body{background:#f6f3ed;color:#243f34;font-family:Inter,"Noto Sans Khmer",sans-serif}
+button{cursor:pointer;min-height:46px}
+button:active{transform:scale(.98)}
