@@ -1,3 +1,4 @@
+import {inventory} from './inventory.js'
 import {shifts} from './shifts.js'
 import {settings} from './settings.js'
 import {orders} from './orders.js'
@@ -82,6 +83,7 @@ export function api(db){
   app.get('/menu',async(req,res)=>req.user.role==='barista'?reject(res):res.json(await menu(db)))
   app.use((req,res,next)=>req.user.role==='owner'?next():reject(res))
   settings(app,db)
+  inventory(app,db)
   products(app,db)
   app.get('/staff',async(req,res)=>res.json((await db.query('SELECT id,username,role,active FROM staff WHERE shop_id=1 ORDER BY id')).rows))
   app.post('/staff',credentials,async(req,res)=>{

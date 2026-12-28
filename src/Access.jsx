@@ -1,3 +1,4 @@
+import Inventory,{InventoryButton} from './Inventory.jsx'
 import {useFeedback,Loading} from './Feedback.jsx'
 import Settings from './Settings.jsx'
 import {Barista} from './Orders.jsx'
@@ -138,6 +139,7 @@ export default function Access({Menu}){
  {brand?.logo&&<img src={brand.logo} alt="" className="max-w-24 max-h-14 object-contain"/>}
  <span className="break-all">{brand?.name||'CoffeePOS'}</span></strong>
  {user&&<span>{user.username}</span>}
+ {user?.role==='owner'&&<InventoryButton api={api} t={t} active={staff==='inventory'} click={()=>show(staff==='inventory'?false:'inventory')}/>}
  {user?.role==='owner'&&<button onClick={()=>show(staff==='settings'?false:'settings')}>{staff==='settings'?t('Menu','ម៉ឺនុយ'):t('Shop settings','ការកំណត់ហាង')}</button>}
  {user?.role==='owner'&&<button onClick={()=>show(staff==='products'?false:'products')}>{staff==='products'?t('Menu','ម៉ឺនុយ'):t('Products','ផលិតផល')}</button>}
  {user?.role==='owner'&&<button onClick={()=>show(staff===true?false:true)}>{staff===true?t('Menu','ម៉ឺនុយ'):t('Employees','បុគ្គលិក')}</button>}
@@ -148,6 +150,6 @@ export default function Access({Menu}){
  !user?<section className="mx-auto max-w-md bg-white shadow-sm rounded-3xl overflow-hidden">
  <div className="h-36 bg-cover bg-center" style={{backgroundImage:'url(/menu/3.webp)'}}/>
  <div className="p-7"><Form key={String(session.setup)} mode={session.setup?'setup':'login'} t={t} done={set}/></div></section>:
- user.role==='barista'?<Barista api={api} t={t}/>:  staff==='settings'&&user.role==='owner'?<Settings api={api} t={t} onSave={branding}/>:staff==='products'&&user.role==='owner'?<Products api={api} t={t}/>:staff&&user.role==='owner'?<Staff t={t}/>:<Menu api={api} key={user.id} user={user} kh={kh}/>}
+ user.role==='barista'?<Barista api={api} t={t}/>:  staff==='inventory'&&user.role==='owner'?<Inventory api={api} t={t}/>:staff==='settings'&&user.role==='owner'?<Settings api={api} t={t} onSave={branding}/>:staff==='products'&&user.role==='owner'?<Products api={api} t={t}/>:staff&&user.role==='owner'?<Staff t={t}/>:<Menu api={api} key={user.id} user={user} kh={kh}/>}
  </div>
 }

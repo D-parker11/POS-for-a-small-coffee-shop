@@ -49,6 +49,20 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await request('staff',bar,cashier.cookie,403)
  const b=await request('login',bar)
  await request('menu',undefined,b.cookie,403)
+ await request('inventory',undefined,b.cookie,403)
+ await request('inventory/item',{},cashier.cookie,403)
+ const inv=async()=> (await request('inventory',undefined,admin)).data
+ const beans={name:'Beans',amount:200,unit:'g',threshold:128}
+ await request('inventory/item',beans,admin)
+ await request('inventory/item',beans,admin,409)
+ await request('inventory/item',{...beans,unit:'pcs',name:'cups',amount:1.5},admin,400)
+ await request('inventory/item',{name:'cups',amount:10,threshold:2,unit:'pcs'},admin)
+ const [bean,cup]=(await inv()).items
+ const recipe={product:3,id:bean.id,amount:18,size:'all',shot:9}
+ await request('inventory/recipe',recipe,admin)
+ await request('inventory/recipe',{...recipe,size:'S',amount:16},admin)
+ await request('inventory/recipe',{...recipe,id:cup.id,amount:1,shot:0},admin)
+ const stock=async()=> (await inv()).items.find(i=>i.id===bean.id)
  const line={id:3,size:'S',sugar:25,shots:2,unit:13000,qty:2,note:'test',ice:'less'}
  const draft={token:crypto.randomUUID(),lines:[line],kind:'dine',action:'hold'}
  const post=(body,code=200,auth=cashier.cookie)=>request('orders',body,auth,code)
@@ -59,7 +73,9 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await post(draft,409)
  await request('receipts/'+first.id,undefined,cashier.cookie,404)
  assert.equal(Number((await open())[0].total),26000)
+ assert.equal(Number((await stock()).balance),200)
  await post({...draft,...first,version:1,action:'send'})
+ assert.equal(Number((await stock()).balance),132)
  await post({...draft,...first,version:1},409)
  const ticket=(await open(b.cookie))[0]
  assert.equal(ticket.lines[0].ice,'less')
@@ -83,11 +99,25 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await post({...sale,cash:{...tender,riel:5000}},400)
  const second=(await post({...sale,cash:{...tender,changeRiel:1}})).data
  assert.equal(second.cash_details.changeRiel,4000)
+ assert.equal(Number((await stock()).balance),132)
  assert.equal((await open())[0].stage,'waiting')
  await post({...second,version:1,action:'pay',method:'cash'},409)
  await post({...second,version:1,action:'send'})
  await post({...second,version:2,action:'served'})
  assert.equal((await open()).length,0)
+ assert.equal(Number((await stock()).balance),64)
+ assert.equal((await request('inventory/alerts',undefined,admin)).data.low,1)
+ assert.equal(Number((await inv()).items.find(i=>i.id===cup.id).balance),6)
+ const move={id:bean.id,amount:100,reason:'add',token:crypto.randomUUID()}
+ await request('inventory/move',move,admin)
+ await request('inventory/move',move,admin,409)
+ await request('inventory/move',{...move,amount:0.5,reason:'waste',token:crypto.randomUUID()},admin)
+ assert.equal(Number((await stock()).balance),163.5)
+ assert.equal((await stock()).low,false)
+ await request('inventory/threshold',{id:bean.id,threshold:163.5},admin)
+ assert.equal((await stock()).low,true)
+ await request('inventory/unlink',{id:bean.id,product:3,size:'S'},admin)
+ assert.equal((await inv()).recipes.length,2)
  await request('sales/day',undefined,b.cookie,403)
  await request('sales/year?date=2025',undefined,cashier.cookie,403)
  await request('sales/month?date=2025-12',undefined,cashier.cookie,403)

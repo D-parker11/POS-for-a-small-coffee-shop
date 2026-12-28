@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import pg from 'pg'
-const migration=readFileSync(new URL('../db/settings.sql',import.meta.url),'utf8')+readFileSync(new URL('../db/orders.sql',import.meta.url),'utf8')+readFileSync(new URL('../db/products.sql',import.meta.url),'utf8')+readFileSync(new URL('../db/shifts.sql',import.meta.url),'utf8')
+const migration=readFileSync(new URL('../db/settings.sql',import.meta.url),'utf8')+readFileSync(new URL('../db/orders.sql',import.meta.url),'utf8')+readFileSync(new URL('../db/products.sql',import.meta.url),'utf8')+readFileSync(new URL('../db/shifts.sql',import.meta.url),'utf8')+readFileSync(new URL('../db/inventory.sql',import.meta.url),'utf8')
 export const sql = readFileSync(new URL('../db/setup.sql',import.meta.url),'utf8')+migration
 export async function connect(){
   if(process.env.DATABASE_URL) return new pg.Pool({connectionString:process.env.DATABASE_URL})
