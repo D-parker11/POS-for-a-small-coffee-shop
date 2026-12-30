@@ -79,7 +79,22 @@ export function api(db){
     res.json(result.rows[0])
   })
   shifts(app,db)
-  orders(app,db)
+  const pinFailures=[]
+  orders(app,db,async(pin,res)=>{
+    const now=Date.now()
+    while(pinFailures.length&&pinFailures[0].time<=now-60000)pinFailures.shift()
+    if(pinFailures.length>=5){reject(res,429);return}
+    if(typeof pin!=='string'||!/^\d{6}$/.test(pin)){reject(res);return}
+    const attempt={time:now}
+    pinFailures.push(attempt)
+    const {rows:[owner]}=await db.query("SELECT id,password_hash FROM staff WHERE shop_id=1 AND role='owner' AND active LIMIT 1")
+    if(!owner){reject(res);return}
+    const candidate=await hash(pin,owner.password_hash.split(':')[0])
+    if(candidate.length!==owner.password_hash.length||!timingSafeEqual(Buffer.from(candidate),Buffer.from(owner.password_hash))){reject(res);return}
+    const index=pinFailures.indexOf(attempt)
+    if(index>=0)pinFailures.splice(index,1)
+    return owner.id
+  })
   app.get('/menu',async(req,res)=>req.user.role==='barista'?reject(res):res.json(await menu(db)))
   app.use((req,res,next)=>req.user.role==='owner'?next():reject(res))
   settings(app,db)

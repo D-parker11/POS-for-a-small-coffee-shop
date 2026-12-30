@@ -20,6 +20,7 @@ export function Slip({r,t,width}){
    {r.address&&<small className="whitespace-pre-line">{r.address}</small>}
    {r.phone&&<small>{r.phone}</small>}
    <p>{t('Paid receipt','បង្កាន់ដៃបង់ប្រាក់')} · #{r.daily_no}</p>
+   {r.parent_id&&<p>{t('Additional items','មុខទំនិញបន្ថែម')} · {r.id}</p>}
    <p>{r.kind==='dine'?t('Dine-in','ញ៉ាំនៅហាង'):t('Takeaway','ខ្ចប់')} {r.label}</p>
   </header>
   <hr/>

@@ -2,7 +2,7 @@ import React,{useState,useEffect,useRef} from 'react'
 import {Loading,useFeedback} from './Feedback.jsx'
 
 const fmt=n=>Number(n).toLocaleString('en-US')
-export function InventoryButton({api,t,active,click}){
+export function InventoryButton({api,t,active,click,icon}){
  const [low,set]=useState(0)
  useEffect(()=>{
   let live=true
@@ -11,7 +11,7 @@ export function InventoryButton({api,t,active,click}){
   const timer=setInterval(load,10000)
   return ()=>{live=false;clearInterval(timer)}
  },[active,api])
- return <button onClick={click}>{active?t('Menu','ម៉ឺនុយ'):t('Inventory','ស្តុក')}
+ return <button onClick={click}>{icon}{active?t('Menu','ម៉ឺនុយ'):t('Inventory','ស្តុក')}
  {!active&&low>0&&<span className="ml-2 rounded-full bg-amber-100 text-amber-900 px-2">{low} {t('low','ជិតអស់')}</span>}</button>
 }
 
@@ -50,7 +50,7 @@ export default function Inventory({api,t}){
  const parts=recipes.filter(r=>r.product_id===p?.id)
  const current=parts.find(r=>r.ingredient_id===item?.id&&r.size===size)
  const low=items.filter(i=>i.low)
- const labels={opening:t('Opening','ដើមគ្រា'),add:t('Stock in','បញ្ចូលស្តុក'),remove:t('Stock out','ដកស្តុក'),waste:t('Waste','ខូចខាត'),order:t('Order','បញ្ជាទិញ')}
+ const labels={refund:t('Refund','សងប្រាក់'),opening:t('Opening','ដើមគ្រា'),add:t('Stock in','បញ្ចូលស្តុក'),remove:t('Stock out','ដកស្តុក'),waste:t('Waste','ខូចខាត'),order:t('Order','បញ្ជាទិញ')}
  const all=t('All sizes','គ្រប់ទំហំ')
  const saveButton=title=><button className="primary" disabled={busy}>{busy?<Loading>{t('Saving…','កំពុងរក្សាទុក…')}</Loading>:title}</button>
  async function save(action,body,title,details,form){

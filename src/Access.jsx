@@ -1,3 +1,4 @@
+import {Icon} from './Register.jsx'
 import Inventory,{InventoryButton} from './Inventory.jsx'
 import {useFeedback,Loading} from './Feedback.jsx'
 import Settings from './Settings.jsx'
@@ -134,22 +135,28 @@ export default function Access({Menu}){
   window.addEventListener('focus',check)
   return ()=>{alive=false;clearInterval(id);window.removeEventListener('focus',check)}
  },[user?.id])
- return <div className="max-w-7xl mx-auto p-5 md:p-10" lang={kh?'km':'en'}>
- <header className="flex flex-wrap items-center gap-3 mb-8"><strong className="text-2xl mr-auto flex items-center gap-3 min-w-0">
- {brand?.logo&&<img src={brand.logo} alt="" className="max-w-24 max-h-14 object-contain"/>}
- <span className="break-all">{brand?.name||'CoffeePOS'}</span></strong>
- {user&&<span>{user.username}</span>}
- {user?.role==='owner'&&<InventoryButton api={api} t={t} active={staff==='inventory'} click={()=>show(staff==='inventory'?false:'inventory')}/>}
- {user?.role==='owner'&&<button onClick={()=>show(staff==='settings'?false:'settings')}>{staff==='settings'?t('Menu','ម៉ឺនុយ'):t('Shop settings','ការកំណត់ហាង')}</button>}
- {user?.role==='owner'&&<button onClick={()=>show(staff==='products'?false:'products')}>{staff==='products'?t('Menu','ម៉ឺនុយ'):t('Products','ផលិតផល')}</button>}
- {user?.role==='owner'&&<button onClick={()=>show(staff===true?false:true)}>{staff===true?t('Menu','ម៉ឺនុយ'):t('Employees','បុគ្គលិក')}</button>}
- <button className="bg-white rounded-full px-4" onClick={()=>lang(!kh)}>{t('ភាសាខ្មែរ','English')}</button>
- {user&&<button disabled={leaving} onClick={logout}>{t('Sign out','ចាកចេញ')}</button>}</header>
+ const register=user&&user.role!=='barista'&&!staff
+ const tools=user?.role==='owner'&&<div className="owner-tools" onClick={e=>{const menu=e.currentTarget.closest('details');if(menu)menu.open=false}}>
+ <InventoryButton icon={<Icon name="box"/>} api={api} t={t} active={false} click={()=>show('inventory')}/>
+ <button onClick={()=>show('products')}><Icon name="cup"/>{t('Products','ផលិតផល')}</button>
+ <button onClick={()=>show(true)}><Icon name="people"/>{t('Employees','បុគ្គលិក')}</button>
+ <button onClick={()=>show('settings')}><Icon name="settings"/>{t('Settings','ការកំណត់')}</button>
+ </div>
+ return <div className={register?'register':'max-w-7xl mx-auto p-5 md:p-10'} lang={kh?'km':'en'}>
+ <header className="shop-toolbar"><strong>
+ {brand?.logo?<img src={brand.logo} alt=""/>:<i><Icon name="cup"/></i>}
+ <span>{brand?.name||'CoffeePOS'}</span></strong>
+ {staff&&<button onClick={()=>show(false)}>{t('← POS','← លក់')}</button>}
+ <button onClick={()=>lang(!kh)}>{t('ភាសាខ្មែរ','English')}</button>
+ {user&&<details className="staff-menu" onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}} onKeyDown={e=>{if(e.key==='Escape')e.currentTarget.open=false}}>
+ <summary aria-label={user.username}><b>{user.username[0].toUpperCase()}</b><span>{user.username}</span><Icon name="down" size={16}/></summary>
+ <div><strong>{user.username}</strong>{tools&&<div className={register?'compact-tools':''}>{tools}</div>}
+ <button disabled={leaving} onClick={logout}>{t('Sign out','ចាកចេញ')}</button></div></details>}</header>
  {offline&&<p role="alert">{t('Connection lost. Check the POS server. Unsaved changes may be lost if you refresh.','ដាច់ការតភ្ជាប់។ សូមពិនិត្យម៉ាស៊ីនមេ មុនពេលផ្ទុកទំព័រឡើងវិញ។')}</p>}
  {!session?<Loading>{t('Connecting…','កំពុងភ្ជាប់…')}</Loading>:session.error?<button onClick={()=>location.reload()}>{t('Reconnect','ភ្ជាប់ឡើងវិញ')}</button>:
  !user?<section className="mx-auto max-w-md bg-white shadow-sm rounded-3xl overflow-hidden">
  <div className="h-36 bg-cover bg-center" style={{backgroundImage:'url(/menu/3.webp)'}}/>
  <div className="p-7"><Form key={String(session.setup)} mode={session.setup?'setup':'login'} t={t} done={set}/></div></section>:
- user.role==='barista'?<Barista api={api} t={t}/>:  staff==='inventory'&&user.role==='owner'?<Inventory api={api} t={t}/>:staff==='settings'&&user.role==='owner'?<Settings api={api} t={t} onSave={branding}/>:staff==='products'&&user.role==='owner'?<Products api={api} t={t}/>:staff&&user.role==='owner'?<Staff t={t}/>:<Menu api={api} key={user.id} user={user} kh={kh}/>}
+ user.role==='barista'?<Barista api={api} t={t}/>:  staff==='inventory'&&user.role==='owner'?<Inventory api={api} t={t}/>:staff==='settings'&&user.role==='owner'?<Settings api={api} t={t} onSave={branding}/>:staff==='products'&&user.role==='owner'?<Products api={api} t={t}/>:staff&&user.role==='owner'?<Staff t={t}/>:<Menu tools={tools} api={api} key={user.id} user={user} kh={kh}/>}
  </div>
 }

@@ -38,19 +38,21 @@ export function Report({row,t,riel=row.counted_khr,cents=row.counted_cents}){
  <span/><strong>KHR</strong><strong>USD</strong>
  {[[t('Opening float','ប្រាក់ដើម'),'opening'],[t('Received','ទទួល'),'received'],[t('Change given','ប្រាក់អាប់'),'change'],[t('Expected','ប្រាក់រំពឹងទុក'),'expected']].map(([name,key])=>
  <React.Fragment key={key}><span className="text-left">{name}</span><span>{money(Number(row[key+'_khr']))}</span><span>{usd(row[key+'_cents'])}</span></React.Fragment>)}
+ {Number(row.refunded_khr)>0&&<><span className="text-left">{t('Cash refunds','សងសាច់ប្រាក់')}</span><span>−{money(Number(row.cash_refund_khr))}</span><span>$0.00</span></>}
  {counted&&<>
  <span className="text-left">{t('Counted','រាប់បាន')}</span><strong>{money(Number(riel))}</strong><strong>{usd(cents)}</strong>
  <span className="text-left">{t('Difference','ភាពខុសគ្នា')}</span>
  {variance(riel-row.expected_khr,money,t)}{variance(cents-row.expected_cents,usd,t)}
  </>}
  </div>
- <p className="border-t border-stone-200 mt-4 pt-3">{t('Sales · All methods','ការលក់សរុប')} · {row.paid_count} {t('orders','ការបញ្ជាទិញ')} · {money(Number(row.sales_khr))}</p>
+ <p className="border-t border-stone-200 mt-4 pt-3">{t('Sales · All methods','ការលក់សរុប')} · {row.paid_count} {t('payments','ការទូទាត់')} · {money(Number(row.sales_khr))}</p>
+ {Number(row.refunded_khr)>0&&<p>{t('Refunds included','រួមបញ្ចូលប្រាក់សង')} · {money(Number(row.refunded_khr))}</p>}
  {row.closed_at&&<p>{t('Closed by','បិទដោយ')} {row.closer} · {stamp(row.closed_at)}</p>}
  {row.note&&<p className="mt-2 break-words">{row.note}</p>}
  </div>
 }
 
-function Count({row,api,drawer,t}){
+function Count({onOpened,row,api,drawer,t}){
  const {ask,success,error}=useFeedback()
  const [khr,k]=useState(''),[usdText,u]=useState(''),[note,write]=useState(''),[busy,wait]=useState(false)
  const riel=amount(khr),cents=amount(usdText,true)
@@ -64,7 +66,8 @@ function Count({row,api,drawer,t}){
   if(!await ask({title:title+'?',body,cancel:t('Go back','ត្រឡប់'),accept:title,danger:!!row}))return
   wait(true)
   try{
-   const result=await api(row?'shifts/close':'shifts/open',{id:row?.id,count:row?.paid_count,riel,cents,note})
+   const result=await api(row?'shifts/close':'shifts/open',{id:row?.id,refundCount:row?.refund_count,count:row?.paid_count,riel,cents,note})
+   if(!row)onOpened?.()
    error(null)
    success('#'+result.id+' · '+(row?t('Shift closed','បានបិទវេន'):t('Shift opened','បានបើកវេន')))
   }catch(code){
@@ -86,7 +89,7 @@ function Count({row,api,drawer,t}){
  </form>
 }
 
-export function Shifts({drawer,t,api}){
+export function Shifts({onOpened,drawer,t,api}){
  const {data,refresh}=drawer
  if(data===null)return <Loading>{t('Loading shift…','កំពុងទាញវេន…')}</Loading>
  if(!data)return <button className="primary" onClick={refresh}>{t('Retry loading shifts','ព្យាយាមម្ដងទៀត')}</button>
@@ -95,7 +98,7 @@ export function Shifts({drawer,t,api}){
  <div className="flex items-center justify-between mb-4"><h1 className="text-2xl font-bold">{t('Cash drawer','ថតប្រាក់')}</h1><button onClick={refresh}>{t('Refresh','ផ្ទុកឡើងវិញ')}</button></div>
  <div className="grid lg:grid-cols-2 items-start gap-5">
  <div className="min-w-0">
- {row?.locked?<p role="alert">{t('Drawer in use by','ថតប្រាក់កំពុងប្រើដោយ')} {row.opener}</p>:<Count key={row?.id||0} row={row} api={api} drawer={drawer} t={t}/>}
+ {row?.locked?<p role="alert">{t('Drawer in use by','ថតប្រាក់កំពុងប្រើដោយ')} {row.opener}</p>:<Count onOpened={onOpened} key={row?.id||0} row={row} api={api} drawer={drawer} t={t}/>}
  {row&&!data.payId&&!row.locked&&<p>{t('Only the employee who opened this shift can take payments.','មានតែអ្នកបើកវេនប៉ុណ្ណោះដែលអាចទទួលប្រាក់។')}</p>}
  </div>
  <div className="min-w-0"><h2 className="text-lg font-bold mb-3">{t('Recent closed shifts','ប្រវត្តិវេនបានបិទ')}</h2>

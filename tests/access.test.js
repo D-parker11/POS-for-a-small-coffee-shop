@@ -74,7 +74,21 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await request('receipts/'+first.id,undefined,cashier.cookie,404)
  assert.equal(Number((await open())[0].total),26000)
  assert.equal(Number((await stock()).balance),200)
- await post({...draft,...first,version:1,action:'send'})
+ await post({...draft,...first,version:1,action:'send'},409)
+ await post({...draft,token:crypto.randomUUID(),action:'send'},409)
+ assert.deepEqual(await open(b.cookie),[])
+ const qr={...draft,...first,version:1,action:'pay',method:'qr'}
+ await post(qr,428)
+ assert.deepEqual(await open(b.cookie),[])
+ assert.equal(Number((await stock()).balance),200)
+ const start={riel:100000,cents:5000}
+ await request('shifts/open',start,b.cookie,403)
+ const shiftId=(await request('shifts/open',start,cashier.cookie)).data.id
+ await request('shifts/open',start,admin,409)
+ await post({...qr,shiftId},428,admin)
+ await post({...qr,shiftId})
+ assert.equal((await open())[0].method,'qr')
+ await post({...qr,shiftId},409)
  assert.equal(Number((await stock()).balance),132)
  await post({...draft,...first,version:1},409)
  const ticket=(await open(b.cookie))[0]
@@ -83,15 +97,6 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await post({...first,version:2,action:'preparing'},200,b.cookie)
  await post({...first,version:3,action:'ready'},200,b.cookie)
  await post({...first,version:4,action:'served'})
- assert.equal((await open())[0].method,null)
- const qr={...first,version:5,action:'pay',method:'qr'}
- await post(qr,428)
- const start={riel:100000,cents:5000}
- await request('shifts/open',start,b.cookie,403)
- const shiftId=(await request('shifts/open',start,cashier.cookie)).data.id
- await request('shifts/open',start,admin,409)
- await post({...qr,shiftId},428,admin)
- await post({...qr,shiftId})
  assert.equal((await open()).length,0)
  const tender={rate:4000,riel:10000,cents:500,mode:'riel',dollars:0}
  const sale={...draft,shiftId,kind:'away',token:crypto.randomUUID(),action:'pay',method:'cash'}
@@ -99,11 +104,15 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  await post({...sale,cash:{...tender,riel:5000}},400)
  const second=(await post({...sale,cash:{...tender,changeRiel:1}})).data
  assert.equal(second.cash_details.changeRiel,4000)
- assert.equal(Number((await stock()).balance),132)
- assert.equal((await open())[0].stage,'waiting')
+ assert.equal(Number((await stock()).balance),64)
+ assert.equal((await open())[0].stage,'sent')
+ assert.equal((await open(b.cookie))[0].id,second.id)
  await post({...second,version:1,action:'pay',method:'cash'},409)
- await post({...second,version:1,action:'send'})
- await post({...second,version:2,action:'served'})
+ await post({...second,version:1,action:'send'},409)
+ await post({...second,version:1,action:'served'},409)
+ await post({...second,version:1,action:'preparing'},200,b.cookie)
+ await post({...second,version:2,action:'ready'},200,b.cookie)
+ await post({...second,version:3,action:'served'})
  assert.equal((await open()).length,0)
  assert.equal(Number((await stock()).balance),64)
  assert.equal((await request('inventory/alerts',undefined,admin)).data.low,1)
@@ -184,6 +193,62 @@ test('first owner, roles, logout, disabled accounts and PIN attempt limit',async
  assert.equal((await request('shifts',undefined,cashier.cookie)).data.active.locked,true)
  await request('shifts/close',{id:reopen,count:0,riel:0,cents:0},admin)
  assert.equal((await request('shifts',undefined,admin)).data.history[0].closer,owner.username)
+ const shift=(await request('shifts/open',{riel:50000,cents:0},admin)).data.id
+ const refund={orderId:second.id,version:4,token:crypto.randomUUID(),reason:'Duplicate',quantities:[1]}
+ await request('refunds',refund,b.cookie,403)
+ await request('refunds',refund,peer.cookie,404)
+ await request('refunds',{...refund,quantities:[3]},admin,400)
+ const pending=(await request('refunds',refund,cashier.cookie)).data
+ await request('refunds',{...refund,token:crypto.randomUUID()},admin,409)
+ const decision={id:pending.id,status:'approved',shiftId:shift}
+ await request('refunds/decision',decision,cashier.cookie,403)
+ await request('refunds/decision',{...decision,pin:cash.pin},cashier.cookie,403)
+ await request('refunds/complete',decision,admin,409)
+ await request('refunds/decision',{...decision,pin:owner.pin},cashier.cookie)
+ assert.equal((await request('session',undefined,cashier.cookie)).data.user.role,'cashier')
+ assert.equal((await request('refunds/alerts',undefined,cashier.cookie)).data.approved,1)
+ assert.equal((await request('refunds/alerts',undefined,peer.cookie)).data.approved,0)
+ assert.equal((await request('sales/day',undefined,admin)).data.refunded,0)
+ assert.equal(Number((await request('shifts',undefined,admin)).data.active.expected_khr),50000)
+ await request('refunds/decision',decision,admin,409)
+ await request('refunds',{...refund,token:crypto.randomUUID()},admin,409)
+ await request('refunds/complete',decision,cashier.cookie,428)
+ await request('refunds/complete',{...decision,shiftId:reopen},admin,428)
+ await request('refunds/complete',decision,admin)
+ await request('refunds/complete',decision,admin,409)
+ const net=(await request('sales/day',undefined,cashier.cookie)).data
+ assert.equal(net.refunded,13000)
+ assert.equal(net.total,39000)
+ assert.equal(net.methods.cash,13000)
+ assert.equal(net.drinks,3)
+ assert.equal((await request('sales/year',undefined,admin)).data.total,39000)
+ assert.equal(Number((await request('shifts',undefined,admin)).data.active.expected_khr),37000)
+ await request('shifts/close',{id:shift,count:0,riel:37000,cents:0},admin,409)
+ assert.equal(Number((await request(receiptPath,undefined,admin)).data.total),26000)
+ await request('refunds',{...refund,version:5,token:crypto.randomUUID(),quantities:[2]},admin,400)
+ const denied=(await request('refunds',{...refund,version:5,token:crypto.randomUUID()},admin)).data
+ await request('refunds/decision',{id:denied.id,status:'declined'},admin)
+ const before=Number((await stock()).balance)
+ const fresh=(await post({...sale,shiftId:shift,lines:[{...line,unit:104000}],token:crypto.randomUUID(),method:'qr'},200,admin)).data
+ assert.equal(Number((await stock()).balance),before-72)
+ await request('inventory/recipe',{...recipe,size:'S',amount:25},admin)
+ for(const version of [1,2]){
+  const part={...refund,orderId:fresh.id,version,token:crypto.randomUUID()}
+  const {data}=await request('refunds',part,admin)
+  const review=(await request('sales/day',undefined,admin)).data.refunds[0]
+  assert.equal(review.tracked,true)
+  assert.equal(review.amount,104000)
+  await request('refunds/decision',{...decision,id:data.id,restock:true},admin)
+  assert.equal(Number((await stock()).balance),before-72+36*(version-1))
+  await request('refunds/complete',{id:data.id,shiftId:shift},admin)
+  assert.equal(Number((await stock()).balance),before-72+36*version)
+  const tickets=await open(b.cookie)
+  if(version===1)assert.equal(tickets[0].lines[0].qty,1)
+  else assert.equal(tickets.length,0)
+ }
+ assert.equal(Number((await request('shifts',undefined,admin)).data.active.expected_khr),37000)
+ assert.equal((await request('sales/day',undefined,admin)).data.total,39000)
+ await request('shifts/close',{id:shift,count:1,refundCount:3,riel:37000,cents:0},admin)
  await request('logout',{},b.cookie)
  assert.equal((await request('session',undefined,b.cookie)).data.user,null)
  const path='staff/'+cashier.data.user.id
