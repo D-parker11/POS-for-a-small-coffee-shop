@@ -1,9 +1,9 @@
-import {useFeedback,Loading} from './Feedback.jsx'
+import {useFeedback,Loading} from '../components/Feedback.jsx'
 import {Cash,changeLabel} from './Cash.jsx'
-import {settle,amount} from './cash.js'
+import {settle,amount} from '../../shared/cash.js'
 import React,{useEffect,useState} from 'react'
-import {money} from './Drink.jsx'
-import {shotCount} from './cart.js'
+import {money} from '../register/Drink.jsx'
+import {shotCount} from '../../shared/cart.js'
 export function iceNames(t){
  return {none:t('No ice','គ្មានទឹកកក'),less:t('Less ice','ទឹកកកតិច'),normal:t('Normal ice','ទឹកកកធម្មតា'),extra:t('Extra ice','ទឹកកកច្រើន')}
 }

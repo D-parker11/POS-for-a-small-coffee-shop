@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react'
-import {sizes,sugarLevels,unitPrice,drinkPrice,isCoffee,shotKhr,parseShots} from './cart.js'
+import {sizes,sugarLevels,unitPrice,drinkPrice,isCoffee,shotKhr,parseShots} from '../../shared/cart.js'
 
 export const money=n=>n.toLocaleString('en-US')+' ៛'
 export function Photo({id,photo}){

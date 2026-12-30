@@ -7,7 +7,7 @@ import {createServer} from 'vite'
 test('thermal receipt renders English and Khmer, modifiers, dual totals and mixed change',async()=>{
  const vite=await createServer({configFile:false,server:{middlewareMode:true,ws:false,hmr:false,watch:null},optimizeDeps:{noDiscovery:true}})
  try{
-  const {Slip}=await vite.ssrLoadModule('/src/Receipt.jsx')
+  const {Slip}=await vite.ssrLoadModule('/src/orders/Receipt.jsx')
   const r={shop:'CoffeePOS',daily_no:7,day:'2026-12-28',paid:'2026-12-29 00:01',username:'staff',
    kind:'away',method:'cash',rate:4000,total:13000,
    lines:[{name:'Latte',kh:'ឡាតេ',size:'M',sugar:50,shots:2,shot_khr:2000,qty:1,unit:13000,note:'less foam'}],

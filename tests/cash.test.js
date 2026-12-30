@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {amount,settle} from '../src/cash.js'
+import {amount,settle} from '../shared/cash.js'
 
 const cash={rate:4000,riel:0,cents:1000,mode:'riel',dollars:0}
 test('cash input accepts Khmer digits and USD cents, rejects invalid amounts',()=>{

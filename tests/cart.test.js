@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {addItem,changeQty} from '../src/cart.js'
+import {addItem,changeQty} from '../shared/cart.js'
 test('size affects riel price and sugar separates otherwise identical drinks',()=>{
  const latte={id:3,price_khr:8000}
  let cart=addItem({},latte,'M',0)
@@ -40,7 +40,7 @@ test('shot count and price changes keep distinct per-cup totals',()=>{
  assert.throws(()=>addItem(cart,latte,'S',50,-1),RangeError)
 })
 
-import {parseShots} from '../src/cart.js'
+import {parseShots} from '../shared/cart.js'
 test('cashier can enter English or Khmer counts, blank means zero',()=>{
  assert.deepEqual(['','0','៣','12','៩៩','-1','1.5','100','1e1'].map(parseShots),[0,0,3,12,99,null,null,null,null])
  const [line]=Object.values(addItem({},{id:3,category_id:2,price_khr:8000,shot_khr:2500},'S',50,parseShots('៥')))

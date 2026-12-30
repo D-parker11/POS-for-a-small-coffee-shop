@@ -1,16 +1,13 @@
-import {Icon} from './Register.jsx'
-import Inventory,{InventoryButton} from './Inventory.jsx'
-import {useFeedback,Loading} from './Feedback.jsx'
-import Settings from './Settings.jsx'
-import {Barista} from './Orders.jsx'
-import Products from './Products.jsx'
+import {Icon} from '../register/Register.jsx'
+import Inventory,{InventoryButton} from '../management/Inventory.jsx'
+import {useFeedback,Loading} from '../components/Feedback.jsx'
+import Settings from '../management/Settings.jsx'
+import {Barista} from '../orders/Orders.jsx'
+import Products from '../management/Products.jsx'
 import React,{useEffect,useState} from 'react'
 
-async function api(path,body){
- const r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
- if(!r.ok) throw r.status
- return r.json()
-}
+import {api} from '../api.js'
+
 function Form({mode,t,done}){
  const [error,set]=useState(null),[busy,wait]=useState(false)
  const {success}=useFeedback()

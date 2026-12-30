@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {PGlite} from '@electric-sql/pglite'
 import {sql} from '../server/db.js'
-import {sales} from '../server/sales.js'
+import {sales} from '../server/reports/sales.js'
 
 test('Phnom Penh daily sequence and payment date, week, month and staff boundaries',async t=>{
  const db=new PGlite()

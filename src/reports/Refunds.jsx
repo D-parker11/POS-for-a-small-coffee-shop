@@ -1,7 +1,7 @@
 import React,{useState} from 'react'
-import {useFeedback} from './Feedback.jsx'
-import {money} from './Drink.jsx'
-import {Details} from './Orders.jsx'
+import {useFeedback} from '../components/Feedback.jsx'
+import {money} from '../register/Drink.jsx'
+import {Details} from '../orders/Orders.jsx'
 
 function useRefund(api,t,refresh){
  const {ask,error,success}=useFeedback()

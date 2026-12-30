@@ -1,4 +1,4 @@
-import {useFeedback,Loading} from './Feedback.jsx'
+import {useFeedback,Loading} from '../components/Feedback.jsx'
 import React,{useEffect,useState} from 'react'
 
 async function readLogo(file){

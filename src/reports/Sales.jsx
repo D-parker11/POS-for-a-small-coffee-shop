@@ -1,8 +1,8 @@
 import {RefundForm,Refunds} from './Refunds.jsx'
-import {Loading} from './Feedback.jsx'
-import {changeLabel} from './Cash.jsx'
+import {Loading} from '../components/Feedback.jsx'
+import {changeLabel} from '../orders/Cash.jsx'
 import React,{useEffect,useState} from 'react'
-import {money} from './Drink.jsx'
+import {money} from '../register/Drink.jsx'
 
 export default function Sales({api,t,user,preview,alerts}){
  const current=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Phnom_Penh'}).format(new Date()).slice(0,7)

@@ -1,10 +1,10 @@
-import {Loading,useFeedback} from './Feedback.jsx'
+import {Loading,useFeedback} from '../components/Feedback.jsx'
 import React,{useState,useRef,useEffect} from 'react'
 import {createPortal} from 'react-dom'
 import {Details} from './Orders.jsx'
-import {money} from './Drink.jsx'
+import {money} from '../register/Drink.jsx'
 import {changeLabel} from './Cash.jsx'
-import {shotKhr,shotCount} from './cart.js'
+import {shotKhr,shotCount} from '../../shared/cart.js'
 
 function Row({name,value}){
  return <div className="slip-row"><span>{name}</span><span>{value}</span></div>

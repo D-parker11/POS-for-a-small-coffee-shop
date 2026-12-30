@@ -1,7 +1,7 @@
 import React,{useState,useEffect,useCallback,useRef} from 'react'
-import {amount} from './cash.js'
-import {money} from './Drink.jsx'
-import {useFeedback,Loading} from './Feedback.jsx'
+import {amount} from '../../shared/cash.js'
+import {money} from '../register/Drink.jsx'
+import {useFeedback,Loading} from '../components/Feedback.jsx'
 
 const usd=cents=>'$'+(cents/100).toFixed(2)
 const stamp=value=>new Date(value).toLocaleString('en-GB',{timeZone:'Asia/Phnom_Penh',dateStyle:'short',timeStyle:'short'})

@@ -4,8 +4,8 @@ import {mkdtemp,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {openLocal,menu} from '../server/db.js'
-import {readDraft,writeDraft} from '../src/draft.js'
-import {addItem} from '../src/cart.js'
+import {readDraft,writeDraft} from '../src/register/draft.js'
+import {addItem} from '../shared/cart.js'
 
 test('local database preserves changes across a restart',async()=>{
   const path=await mkdtemp(join(tmpdir(),'coffee-test-'))

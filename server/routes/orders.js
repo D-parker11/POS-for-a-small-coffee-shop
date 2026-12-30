@@ -1,8 +1,8 @@
 import {refunds} from './refunds.js'
-import {settle} from '../src/cash.js'
-import {sales} from './sales.js'
-import {menu} from './db.js'
-import {drinkPrice,isCoffee,sugarLevels,shotCount} from '../src/cart.js'
+import {settle} from '../../shared/cash.js'
+import {sales} from '../reports/sales.js'
+import {menu} from '../db.js'
+import {drinkPrice,isCoffee,sugarLevels,shotCount} from '../../shared/cart.js'
 
 function snapshot(lines,items){
  if(!Array.isArray(lines)||!lines.length||lines.length>100)return

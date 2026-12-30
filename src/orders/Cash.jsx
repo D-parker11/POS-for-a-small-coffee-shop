@@ -1,5 +1,5 @@
 import React from 'react'
-import {money} from './Drink.jsx'
+import {money} from '../register/Drink.jsx'
 
 export function changeLabel(result){
  return [result.changeCents?'$'+(result.changeCents/100).toFixed(2):'',result.changeRiel?money(result.changeRiel):''].filter(Boolean).join(' + ')||money(0)

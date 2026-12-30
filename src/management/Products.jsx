@@ -1,7 +1,7 @@
-import {useFeedback,Loading} from './Feedback.jsx'
+import {useFeedback,Loading} from '../components/Feedback.jsx'
 import React,{useEffect,useState} from 'react'
-import {Photo,money} from './Drink.jsx'
-import {unitPrice} from './cart.js'
+import {Photo,money} from '../register/Drink.jsx'
+import {unitPrice} from '../../shared/cart.js'
 
 async function resize(file){
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12000000) throw Error()

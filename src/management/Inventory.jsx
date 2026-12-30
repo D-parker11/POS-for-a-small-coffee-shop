@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react'
-import {Loading,useFeedback} from './Feedback.jsx'
+import {Loading,useFeedback} from '../components/Feedback.jsx'
 
 const fmt=n=>Number(n).toLocaleString('en-US')
 export function InventoryButton({api,t,active,click,icon}){
